@@ -8,6 +8,7 @@
 #include "screens/scr_information.h"
 #include "screens/scr_menu.h"
 #include "screens/scr_oscilloscope.h"
+#include "screens/scr_measure.h"
 #include "screens/scr_settings.h"
 #include "screens/scr_timeout.h"
 
@@ -42,6 +43,7 @@ typedef enum screen_id {
     SCREEN_INFO,
     SCREEN_MENU,
     SCREEN_OSC,
+    SCREEN_MEASURE,
     SCREEN_SETTINGS,
     SCREEN_TIMEOUT,
     SCREEN_COUNT

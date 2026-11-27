@@ -29,13 +29,14 @@ typedef struct screen {
 
 // Used to register all screens in the applications with their callback functions
 static const screen_t screens[SCREEN_COUNT] = {
-  [SCREEN_BOOT]     = SCR_REGISTER("Boot",            ui_scrBoot,         boot    ),
+  [SCREEN_BOOT]     = SCR_REGISTER("Boot",            ui_scrBoot,         boot),
   [SCREEN_DATETIME] = SCR_REGISTER_TB("Datetime",     ui_scrDatetime,     datetime),
-  [SCREEN_FFT]      = SCR_REGISTER_TB("FFT",          ui_scrFFT,          fft     ),
+  [SCREEN_FFT]      = SCR_REGISTER_TB("FFT",          ui_scrFFT,          fft),
   [SCREEN_INFO]     = SCR_REGISTER_TB("Info",         ui_scrInformation,  information),
-  [SCREEN_MENU]     = SCR_REGISTER_TB("Menu",         ui_scrMenu,         menu    ),
-  [SCREEN_OSC]      = SCR_REGISTER_TB("Oscilloscope", ui_scrOscilloscope, oscilloscope ),
-  [SCREEN_SETTINGS] = SCR_REGISTER_TB("Setting",      ui_scrSettings,     settings ),
+  [SCREEN_MENU]     = SCR_REGISTER_TB("Menu",         ui_scrMenu,         menu),
+  [SCREEN_OSC]      = SCR_REGISTER_TB("Oscilloscope", ui_scrOscilloscope, oscilloscope),
+  [SCREEN_MEASURE]  = SCR_REGISTER_TB("Measure",      ui_scrMeasure,      measure),
+  [SCREEN_SETTINGS] = SCR_REGISTER_TB("Setting",      ui_scrSettings,     settings),
   [SCREEN_TIMEOUT]  = SCR_REGISTER_TB("Timeout",      ui_scrTimeout,      timeout),
 };
 
