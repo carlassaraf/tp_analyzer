@@ -24,6 +24,7 @@ extern "C" {
 #include "screens/ui_scrMenu.h"
 #include "screens/ui_scrOscilloscope.h"
 #include "screens/ui_scrFFT.h"
+#include "screens/ui_scrMeasure.h"
 #include "screens/ui_scrSettings.h"
 #include "screens/ui_scrDatetime.h"
 #include "screens/ui_scrInformation.h"

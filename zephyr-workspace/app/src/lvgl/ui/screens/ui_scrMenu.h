@@ -28,6 +28,7 @@ extern lv_obj_t *ui_scrMenu_cardContFft;
 extern lv_obj_t *ui_scrMenu_iconFft;
 extern lv_obj_t *ui_scrMenu_lblFft;
 extern lv_obj_t *ui_scrMenu_lblFftInfo;
+extern void ui_event_scrMenu_cardMediciones( lv_event_t * e);
 extern lv_obj_t *ui_scrMenu_cardMediciones;
 extern lv_obj_t *ui_scrMenu_cardContMediciones;
 extern lv_obj_t *ui_scrMenu_iconMediciones;

@@ -4,6 +4,7 @@ SET(SOURCES components/ui_comp_conttopbar.c
     screens/ui_scrMenu.c
     screens/ui_scrOscilloscope.c
     screens/ui_scrFFT.c
+    screens/ui_scrMeasure.c
     screens/ui_scrSettings.c
     screens/ui_scrDatetime.c
     screens/ui_scrInformation.c
