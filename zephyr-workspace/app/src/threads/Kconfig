@@ -1,8 +1,10 @@
 config AD_THREAD_PRIORITY
   int "Priority of ADC thread"
-  default 2
+  default 1
   help
     This sets the priority of the thread that handles ADC DMA conversions and any messages to other threads.
+    Keep it higher priority (lower number) than the UI thread, blocks have
+    to be processed before the driver overwrites them.
 
 config AD_THREAD_STACK_SIZE
   int "Size in bytes for the ADC thread"
@@ -12,7 +14,7 @@ config AD_THREAD_STACK_SIZE
 
 config UI_THREAD_PRIORITY
   int "Priority of UI thread"
-  default 1
+  default 2
   help
     This sets the priority of the thread that handles UI and LVGL.
 
