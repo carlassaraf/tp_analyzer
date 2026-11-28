@@ -65,7 +65,7 @@ struct adc_stream_data {
 	size_t block_size_bytes;	/* num_channels * PER_CHANNEL_BUFFER_SIZE * sizeof(uint16_t) */
 	struct k_msgq *msgq;		/* NULL when stopped */
 	uint16_t *channel_out;	/* De-interleaved channel output */
-	uint32_t block_count;
+	uint32_t frame_seq;	/* completed buffers handed to the consumer */
 };
 
 static inline uint16_t *other_buf(struct adc_stream_data *data, uint16_t *buf)
@@ -131,19 +131,20 @@ static void adc_stream_dma_cb(const struct device *dma_dev, void *user_data,
 	}
 	uint32_t us = k_cyc_to_us_floor32(k_cycle_get_32() - t0);
 	/* log every 32nd block, not every one — logging itself has ISR-context cost */
-	if ((data->block_count++ & 31) == 0) {
+	uint32_t seq = data->frame_seq++;
+	if ((seq & 31) == 0) {
 		LOG_INF("de-interleave: %u us for %u channels", us, config->num_channels);
 	}
 
-	for (uint8_t ch = 0; ch < config->num_channels; ch++) {
-		struct adc_stream_block block = {
-			.channel = config->channels[ch],
-			.samples = &data->channel_out[ch * CONFIG_ADC_STREAM_PER_CHANNEL_BUFFER_SIZE],
-			.count = CONFIG_ADC_STREAM_PER_CHANNEL_BUFFER_SIZE,
-		};
-		if (k_msgq_put(data->msgq, &block, K_NO_WAIT)) {
-			LOG_WRN("msgq full, dropped channel %u block", block.channel);
-		}
+	struct adc_stream_frame frame = {
+		.samples = data->channel_out,
+		.channels = config->channels,
+		.num_channels = config->num_channels,
+		.count = CONFIG_ADC_STREAM_PER_CHANNEL_BUFFER_SIZE,
+		.seq = seq,
+	};
+	if (k_msgq_put(data->msgq, &frame, K_NO_WAIT)) {
+		LOG_WRN("msgq full, dropped frame %u", seq);
 	}
 }
 
@@ -153,7 +154,7 @@ int adc_stream_start(const struct device *dev, struct k_msgq *msgq)
 	struct adc_stream_data *data = dev->data;
 	int err;
 
-	if (msgq->msg_size != sizeof(struct adc_stream_block)) {
+	if (msgq->msg_size != sizeof(struct adc_stream_frame)) {
 		return -EINVAL;
 	}
 

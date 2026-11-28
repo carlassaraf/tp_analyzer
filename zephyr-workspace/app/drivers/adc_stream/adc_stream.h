@@ -34,27 +34,65 @@
  */
 #define ADC_STREAM_MAX_CHANNELS DT_CHILD_NUM_STATUS_OKAY(DT_NODELABEL(adc_stream))
 
-/** One completed ping-pong half-buffer, handed off via k_msgq. */
-struct adc_stream_block {
-	/** Points into the driver's internal ping-pong buffer — valid until
-	 *  the *next* block for this stream is posted, not copied.
+/**
+ * One completed ping-pong half-buffer: the same time window for every
+ * channel, handed off via k_msgq. Channels are converted one after another
+ * (round robin), so sample k of position i is taken i / (num_channels * fs)
+ * seconds after sample k of position 0.
+ */
+struct adc_stream_frame {
+	/** De-interleaved samples, position i starts at samples + i * count.
+	 *  Points into the driver's internal buffer, not copied — valid until
+	 *  the *next* frame is posted.
 	 */
 	const uint16_t *samples;
+	/** ADC channel number of each position, in conversion order */
+	const uint8_t *channels;
+	uint8_t num_channels;
+	/** Samples per channel */
 	size_t count;
+	/** Increments on every completed buffer, a gap means frames were lost */
+	uint32_t seq;
+};
+
+/** The samples of a single channel within a frame */
+struct adc_stream_block {
+	/** Same lifetime as the frame it comes from */
+	const uint16_t *samples;
+	size_t count;
+	/** Position in the frame (0..num_channels-1), use this to index arrays */
+	uint8_t index;
+	/** ADC input number, only meaningful to the hardware */
 	uint8_t channel;
 };
 
 /**
+ * @brief Gets one channel of a frame
+ * @param frame Frame received from the stream
+ * @param position Index below frame->num_channels (not the ADC channel number)
+ */
+static inline struct adc_stream_block adc_stream_frame_get_block(
+	const struct adc_stream_frame *frame, uint8_t position)
+{
+	return (struct adc_stream_block){
+		.samples = &frame->samples[position * frame->count],
+		.count = frame->count,
+		.index = position,
+		.channel = frame->channels[position],
+	};
+}
+
+/**
  * @brief Start free-running acquisition.
  *
- * Samples are pushed to @p msgq as they complete, one @ref adc_stream_block
- * per DMA half-transfer (CONFIG_ADC_STREAM_BUFFER_SIZE samples). The msgq's
- * message size must be sizeof(struct adc_stream_block) — block data itself
- * is not copied, so the consumer must be done with a block before the next
- * one lands (2 blocks in flight is the natural depth for ping-pong).
+ * One @ref adc_stream_frame is pushed to @p msgq per completed DMA buffer
+ * (CONFIG_ADC_STREAM_PER_CHANNEL_BUFFER_SIZE samples per channel). The
+ * msgq's message size must be sizeof(struct adc_stream_frame) — sample data
+ * itself is not copied, so the consumer must be done with a frame before the
+ * next one lands.
  *
  * @param dev  adc_stream device, e.g. DEVICE_DT_GET(DT_NODELABEL(adc_stream))
- * @param msgq Queue the driver pushes completed blocks onto.
+ * @param msgq Queue the driver pushes completed frames onto.
  * @return 0 on success, -EINVAL if msgq's message size doesn't match,
  *         negative errno from the underlying dma_config()/dma_start() otherwise.
  */
