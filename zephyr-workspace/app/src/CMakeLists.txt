@@ -20,6 +20,10 @@ add_library(app_lib STATIC
   lvgl/helpers/components.c
 )
 
+if(CONFIG_AD_SIMULATED_INPUT)
+  target_sources(app_lib PRIVATE sim_input/sim_input.c)
+endif()
+
 target_include_directories(app_lib PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}
 )

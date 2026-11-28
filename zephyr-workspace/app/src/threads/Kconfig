@@ -23,3 +23,18 @@ config UI_THREAD_STACK_SIZE
   default 8192
   help
     This sets the bytes reserved for the UI thread stack.
+
+config AD_SIMULATED_INPUT
+  bool "Replace ADC samples with synthetic sines"
+  help
+    Test only. The ADC and DMA keep running for timing, but every frame's
+    samples are replaced with known sines before processing. See sim.conf
+    and src/sim_input/.
+
+config AD_SIMULATED_FREQ_CHZ
+  int "Frequency of the synthetic signal, in hundredths of Hz"
+  default 5000
+  depends on AD_SIMULATED_INPUT
+  help
+    5000 is 50.00 Hz. Off-nominal values such as 5370 show how the
+    measurements behave when a frame doesn't hold whole cycles.
