@@ -1,4 +1,4 @@
-add_library(dsp STATIC dsp.c)
+add_library(dsp STATIC dsp.c signal_stats.c)
 target_include_directories(dsp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 # NOT linking a "CMSISDSP" target by name deliberately — same trap as the
 # LVGL "lvgl" vs the real "modules__lvgl" target name earlier this
