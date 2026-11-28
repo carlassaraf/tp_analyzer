@@ -6,8 +6,6 @@
 
 / {
 	chosen {
-		zephyr,console = &cdc_acm_uart0;
-		zephyr,shell-uart = &cdc_acm_uart0;
 		zephyr,display = &ili9488;
 	};
 
@@ -64,13 +62,6 @@
 		compatible = "zephyr,lvgl-encoder-input";
 		rotation-input-code = <INPUT_REL_WHEEL>;
 		button-input-code = <INPUT_KEY_ENTER>;
-	};
-};
-
-&zephyr_udc0 {
-	cdc_acm_uart0: cdc_acm_uart0 {
-		compatible = "zephyr,cdc-acm-uart";
-		label = "CDC_ACM_0";
 	};
 };
 
