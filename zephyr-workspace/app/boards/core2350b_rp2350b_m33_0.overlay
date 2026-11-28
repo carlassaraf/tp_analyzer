@@ -65,6 +65,13 @@
 	};
 };
 
+/* Without flow control the driver drops whatever doesn't fit in its 64 B
+ * USB packet buffer, which cuts every log line short.
+ */
+&board_cdc_acm_uart {
+	hw-flow-control;
+};
+
 &pinctrl {
 	/* TODO: unverified — RP2_PINCTRL_GPIO_FUNC_NULL disconnects the
 	 * digital function per the pinctrl header's own comment, matching
