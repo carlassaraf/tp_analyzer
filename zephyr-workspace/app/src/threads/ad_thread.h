@@ -1,6 +1,7 @@
-#ifndef AD_TASK_H
-#define AD_TASK_H
+#ifndef AD_THREAD_H
+#define AD_THREAD_H
 
-void ad_task(void *params);
+/** @brief Consumes ADC blocks, processes them and notifies the UI */
+void ad_thread(void *param1, void *param2, void *param3);
 
-#endif
+#endif /* AD_THREAD_H */

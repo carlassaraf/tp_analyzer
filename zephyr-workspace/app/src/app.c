@@ -4,9 +4,9 @@
 #include <stdio.h>
 
 #include "dev_state/dev_state.h"
+#include "threads/ad_thread.h"
 
 extern void ui_thread(void *, void *, void *);
-extern void ad_thread(void *, void *, void *);
 
 // Thread definitions
 
