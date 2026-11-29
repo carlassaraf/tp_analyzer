@@ -32,6 +32,9 @@
 #include <zephyr/logging/log.h>
 
 #include <hardware/adc.h>
+#ifdef CONFIG_PICOSDK_USE_DMA
+#include <hardware/dma.h>
+#endif
 
 #include "adc_stream.h"
 
@@ -265,6 +268,20 @@ static int adc_stream_init(const struct device *dev)
 		LOG_ERR("%s not ready", config->dma_dev->name);
 		return -ENODEV;
 	}
+
+#ifdef CONFIG_PICOSDK_USE_DMA
+	/*
+	 * Zephyr's DMA driver doesn't record which channels are in use, but
+	 * pico-sdk based drivers (e.g. the PIO display bus) pick theirs with
+	 * dma_claim_unused_channel(), which would hand out ours too. Claim it
+	 * in the SDK's bitmap before they initialize.
+	 */
+	if (dma_channel_is_claimed(config->dma_channel)) {
+		LOG_ERR("DMA channel %u already claimed", config->dma_channel);
+		return -EBUSY;
+	}
+	dma_channel_claim(config->dma_channel);
+#endif
 
 	/*
 	 * Pico-SDK adc_init(): enables the ADC clock domain and brings the

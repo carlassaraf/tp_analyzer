@@ -9,37 +9,6 @@
 		zephyr,display = &ili9488;
 	};
 
-	mipi_dbi: mipi_dbi {
-		compatible = "zephyr,mipi-dbi-bitbang";
-		dc-gpios = <&gpio0 18 GPIO_ACTIVE_HIGH>;
-		reset-gpios = <&gpio0 20 GPIO_ACTIVE_LOW>;
-		rd-gpios = <&gpio0 16 GPIO_ACTIVE_HIGH>;
-		wr-gpios = <&gpio0 17 GPIO_ACTIVE_HIGH>;
-		cs-gpios = <&gpio0 19 GPIO_ACTIVE_LOW>;
-		data-gpios = <&gpio0 0 GPIO_ACTIVE_HIGH>,
-			     <&gpio0 1 GPIO_ACTIVE_HIGH>,
-			     <&gpio0 2 GPIO_ACTIVE_HIGH>,
-			     <&gpio0 3 GPIO_ACTIVE_HIGH>,
-			     <&gpio0 4 GPIO_ACTIVE_HIGH>,
-			     <&gpio0 5 GPIO_ACTIVE_HIGH>,
-			     <&gpio0 6 GPIO_ACTIVE_HIGH>,
-			     <&gpio0 7 GPIO_ACTIVE_HIGH>;
-		#address-cells = <1>;
-		#size-cells = <0>;
-
-		ili9488: ili9488@0 {
-			compatible = "ilitek,ili9488";
-			mipi-max-frequency = <25000000>;
-			reg = <0>;
-			pixel-format = <PANEL_PIXEL_FORMAT_RGB_565>;
-			rotation = <90>;
-			width = <320>;
-			height = <480>;
-			mipi-mode = "MIPI_DBI_MODE_8080_BUS_8_BIT";
-			h-mirror;
-		};
-	};
-
 	encoder_qdec: encoder-qdec {
 		compatible = "gpio-qdec";
 		gpios = <&gpio0 27 (GPIO_PULL_UP | GPIO_ACTIVE_HIGH)>,
@@ -112,14 +81,19 @@
 	status = "disabled";
 };
 
+/*
+ * TODO: Once the digipots are wired, enable them back since SPI0
+ * defaults to the GPIOs used by the PIO + DMA
+ */
 &spi0 {
 	clock-frequency = <DT_FREQ_M(10)>;
 	pinctrl-0 = <&spi0_default>;
 	pinctrl-names = "default";
-	status = "okay";
+	status = "disabled";
 
 	mcp4251: mcp4251@0 {
 		compatible = "microchip,mcp42xx";
+		status = "disabled";
 		reg = <0>;
 		spi-max-frequency = <DT_FREQ_M(10)>;
 		ohms = <10000>;
@@ -153,5 +127,78 @@
 	powman_rtc: powman-rtc@40100000 {
 		compatible = "raspberrypi,pico-powman-rtc";
 		reg = <0x40100000 DT_SIZE_K(32)>;
+	};
+};
+
+/*
+ * Display bus: 8-bit 8080 parallel driven by PIO + DMA
+ *
+ * Board defaults on the data pins, unused by the app:
+ *   I2C0: GPIO4-5 (D4, D5), I2C1: GPIO6-7 (D6, D7), UART0: GPIO0-1 (D0, D1)
+ */
+&i2c0 {
+	status = "disabled";
+};
+
+&i2c1 {
+	status = "disabled";
+};
+
+&uart0 {
+	status = "disabled";
+};
+
+&gpio0 {
+	/*
+	 * The PIO driver has no rd-gpios and never touches RD. Left alone, the
+	 * pad keeps its reset state (pulled low), which the panel reads as a
+	 * read strobe: it drives the data bus against the PIO and ignores every
+	 * write. Hold it high (inactive) instead.
+	 */
+	lcd-rd-hog {
+		gpio-hog;
+		gpios = <16 GPIO_ACTIVE_HIGH>;
+		output-high;
+	};
+};
+
+&pio0 {
+	status = "okay";
+
+	mipi_dbi: mipi_dbi {
+		compatible = "raspberrypi,pico-mipi-dbi-pio";
+		reset-gpios = <&gpio0 20 GPIO_ACTIVE_LOW>;
+		/*
+		 * WR, DC and CS are consecutive (17-19), so the PIO drives them
+		 * with fixed physical levels and these flags are not used for
+		 * them: idle all high, CS low while sending, DC low for commands,
+		 * WR pulsed low per byte. That is the panel's 8080 protocol.
+		 */
+		wr-gpios = <&gpio0 17 GPIO_ACTIVE_HIGH>;
+		dc-gpios = <&gpio0 18 GPIO_ACTIVE_HIGH>;
+		cs-gpios = <&gpio0 19 GPIO_ACTIVE_LOW>;
+		data-pin-splits = <&mipi_dbi 0 8>;
+		/*
+		 * 4 PIO cycles per byte, WR low for 2 of them. At 150 MHz:
+		 * div 1: 27 ns/byte, WR low 13 ns (too short for the panel)
+		 * div 4: 107 ns/byte, WR low 53 ns, about 33 ms per full screen
+		 * Lower it once this works if the wiring allows.
+		 */
+		pio-clock-div = <4>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+		#data-pin-split-cells = <2>;
+
+		ili9488: ili9488@0 {
+			compatible = "ilitek,ili9488";
+			mipi-max-frequency = <25000000>;
+			reg = <0>;
+			pixel-format = <PANEL_PIXEL_FORMAT_RGB_565>;
+			rotation = <90>;
+			width = <320>;
+			height = <480>;
+			mipi-mode = "MIPI_DBI_MODE_8080_BUS_8_BIT";
+			h-mirror;
+		};
 	};
 };
