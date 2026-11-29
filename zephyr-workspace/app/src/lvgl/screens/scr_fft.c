@@ -1,5 +1,6 @@
 #include "ui.h"
 #include "lvgl/screens.h"
+#include "measurements/measurements.h"
 #include "lvgl/helpers/chart.h"
 #include "lvgl/helpers/animations.h"
 #include "lvgl.h"
@@ -106,9 +107,11 @@ void scr_fft_update_thd(float thd)
 
 uint8_t scr_fft_get_active_channel(void)
 {
-  // See scr_oscilloscope_get_active_channel()'s comment — same mapping,
-  // same caveat if the two orderings are ever changed independently.
-  return (uint8_t)s_curr_signal;
+  switch (s_curr_signal) {
+    case SIGNAL_SP_CURRENT: return MEASUREMENTS_CH_CURRENT_A;
+    case SIGNAL_SP_VOLTAGE:
+    default:                return MEASUREMENTS_CH_VOLTAGE_A;
+  }
 }
 
 // Life cycle functions
@@ -121,6 +124,10 @@ void scr_fft_prepare(void)
   lv_chart_set_point_count(ui_scrFFT_chartView, CHART_PIXEL_WIDTH);
   lv_obj_set_style_pad_column(ui_scrFFT_chartView, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
   ui_chart_bind_ext_array(ui_scrFFT_chartView, CHART_PIXEL_WIDTH);
+  lv_obj_t *const scales[] = {
+    ui_scrFFT_chartView_Xaxis, ui_scrFFT_chartView_Yaxis1, ui_scrFFT_chartView_Yaxis2,
+  };
+  ui_chart_trim_redraw_area(ui_scrFFT_chartView, scales, ARRAY_SIZE(scales));
   // Propagate focus event to inside objects
   lv_obj_add_flag(ui_scrFFT_cntScaleV, LV_OBJ_FLAG_EVENT_TRICKLE);
   lv_obj_add_flag(ui_scrFFT_cntScaleH, LV_OBJ_FLAG_EVENT_TRICKLE);

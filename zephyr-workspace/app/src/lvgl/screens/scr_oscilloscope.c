@@ -1,6 +1,7 @@
 #include "ui.h"
 #include "lvgl.h"
 #include "lvgl/screens.h"
+#include "measurements/measurements.h"
 #include "lvgl/screen_manager.h"
 #include "lvgl/helpers/chart.h"
 #include "lvgl/helpers/animations.h"
@@ -97,12 +98,11 @@ void scr_oscilloscope_update_frequency(float frequency)
 
 uint8_t scr_oscilloscope_get_active_channel(void)
 {
-  // displayed_signal_t's declared order happens to already match the board
-  // overlay's ADC channel numbers (voltage_a=channel 0, current_a=channel
-  // 1) — SIGNAL_SP_VOLTAGE=0, SIGNAL_SP_CURRENT=1. If either ordering ever
-  // changes independently of the other, this cast needs a real mapping
-  // instead.
-  return (uint8_t)s_curr_signal;
+  switch (s_curr_signal) {
+    case SIGNAL_SP_CURRENT: return MEASUREMENTS_CH_CURRENT_A;
+    case SIGNAL_SP_VOLTAGE:
+    default:                return MEASUREMENTS_CH_VOLTAGE_A;
+  }
 }
 
 // Life cycle functions
@@ -114,6 +114,10 @@ void scr_oscilloscope_prepare(void)
                       LV_CHART_AXIS_PRIMARY_Y);
   lv_chart_set_point_count(ui_scrOscilloscope_chartView, CHART_PIXEL_WIDTH);
   ui_chart_bind_ext_array(ui_scrOscilloscope_chartView, CHART_PIXEL_WIDTH);
+  lv_obj_t *const scales[] = {
+    ui_scrOscilloscope_chartView_Xaxis, ui_scrOscilloscope_chartView_Yaxis1, ui_scrOscilloscope_chartView_Yaxis2,
+  };
+  ui_chart_trim_redraw_area(ui_scrOscilloscope_chartView, scales, ARRAY_SIZE(scales));
   // Propagate focus event to inside objects
   lv_obj_add_flag(ui_scrOscilloscope_cntScaleV, LV_OBJ_FLAG_EVENT_TRICKLE);
   lv_obj_add_flag(ui_scrOscilloscope_cntScaleH, LV_OBJ_FLAG_EVENT_TRICKLE);
