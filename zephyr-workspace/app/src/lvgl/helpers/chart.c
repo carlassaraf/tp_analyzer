@@ -75,10 +75,36 @@ void ui_trace_attach(ui_trace_t *trace, lv_obj_t *obj, ui_trace_mode_t mode, lv_
   }
 }
 
+void ui_trace_set_occluder(ui_trace_t *trace, lv_obj_t *occluder)
+{
+  trace->occluder = occluder;
+}
+
+/** @brief Marks the visible part of the chart for redraw */
+static void trace_invalidate(const ui_trace_t *t)
+{
+  if (t->obj == NULL) return;
+
+  lv_area_t area;
+  lv_obj_get_coords(t->obj, &area);
+
+  if (t->occluder != NULL && !lv_obj_has_flag(t->occluder, LV_OBJ_FLAG_HIDDEN)) {
+    lv_area_t cover;
+    lv_obj_get_coords(t->occluder, &cover);
+    // Only handled when it spans the chart's whole height, otherwise the
+    // visible part isn't a single rectangle
+    if (cover.y1 <= area.y1 && cover.y2 >= area.y2) {
+      if (cover.x1 <= area.x1 && cover.x2 >= area.x2) return;      // Fully hidden
+      if (cover.x1 > area.x1 && cover.x1 <= area.x2) area.x2 = cover.x1 - 1;
+    }
+  }
+  lv_obj_invalidate_area(t->obj, &area);
+}
+
 void ui_trace_set_color(ui_trace_t *trace, lv_color_t color)
 {
   trace->color = color;
-  if (trace->obj != NULL) lv_obj_invalidate(trace->obj);
+  trace_invalidate(trace);
 }
 
 uint16_t ui_trace_get_width(const ui_trace_t *trace)
@@ -127,5 +153,5 @@ void ui_trace_set(ui_trace_t *trace, const int32_t *lo, const int32_t *hi, uint1
     trace->bot[i] = bot;
   }
   trace->cols = cols;
-  lv_obj_invalidate(trace->obj);
+  trace_invalidate(trace);
 }

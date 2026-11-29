@@ -120,6 +120,8 @@ void scr_fft_prepare(void)
 {
   ui_trace_attach(&s_trace, ui_scrFFT_chartView, UI_TRACE_BARS,
                   lv_color_hex(_ui_theme_color_Voltage[0]));
+  // While the side menu is open, don't redraw the chart (and the menu) under it
+  ui_trace_set_occluder(&s_trace, ui_scrFFT_cntSideMenu);
   lv_obj_t *const scales[] = {
     ui_scrFFT_chartView_Xaxis, ui_scrFFT_chartView_Yaxis1, ui_scrFFT_chartView_Yaxis2,
   };

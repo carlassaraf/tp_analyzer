@@ -20,6 +20,7 @@ typedef enum ui_trace_mode {
  */
 typedef struct ui_trace {
   lv_obj_t *obj;                     /**< Chart drawn into */
+  lv_obj_t *occluder;                /**< Opaque object that may cover part of it, or NULL */
   ui_trace_mode_t mode;
   lv_color_t color;
   uint16_t cols;                     /**< Columns holding data, 0 draws nothing */
@@ -49,6 +50,17 @@ void ui_chart_trim_redraw_area(lv_obj_t *chart, lv_obj_t *const *scales, size_t 
  * @param color Trace color
  */
 void ui_trace_attach(ui_trace_t *trace, lv_obj_t *obj, ui_trace_mode_t mode, lv_color_t color);
+
+/**
+ * @brief Declares an opaque object that can slide over the chart, like a side
+ *        menu. While it covers the chart's full height, updates only redraw
+ *        the part of the chart left of it, instead of the chart plus
+ *        everything on top of it.
+ * @note The occluder must be fully opaque, or the chart behind it goes stale
+ * @param trace Trace to configure
+ * @param occluder Object to watch, NULL to always redraw the whole chart
+ */
+void ui_trace_set_occluder(ui_trace_t *trace, lv_obj_t *occluder);
 
 /** @brief Changes the trace color and redraws it */
 void ui_trace_set_color(ui_trace_t *trace, lv_color_t color);
