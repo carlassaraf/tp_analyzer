@@ -6,8 +6,7 @@
 #include <zephyr/logging/log.h>
 #include <zephyr/drivers/rtc.h>
 
-#include "adc_stream.h"
-#include "dsp.h"
+#include "measurements/measurements.h"
 #include <stdbool.h>
 
 LOG_MODULE_REGISTER(screen_update, LOG_LEVEL_INF);
@@ -19,11 +18,22 @@ LOG_MODULE_REGISTER(screen_update, LOG_LEVEL_INF);
 typedef struct screen_update_msg {
   screen_update_cmd_t cmd;  /**< Type of update to run */
   void *data;               /**< Necessary data (if any) */
-  uint8_t channel;          /**< ADC channel data belongs to, 0 if N/A */
 } screen_update_msg_t;
 
 // Internal queue for receiving and dispatching commands
 K_MSGQ_DEFINE(screen_update_msgq, sizeof(screen_update_msg_t), 10, sizeof(void *));
+
+// One bit per refresh command already waiting in the queue
+static ATOMIC_DEFINE(s_pending, SCREEN_UPDATE_CMD_COUNT);
+
+/**
+ * @brief Refresh commands carry no data, the handler reads the latest values
+ * from measurements, so one waiting in the queue is as good as several
+ */
+static inline bool is_refresh_cmd(screen_update_cmd_t cmd)
+{
+  return cmd == SCREEN_UPDATE_OSC_DATA || cmd == SCREEN_UPDATE_FFT_DATA;
+}
 
 // Private command handlers
 static void screen_update_plot_data(void *data);
@@ -44,42 +54,36 @@ void screen_update_init(void) {
 }
 
 void screen_update_cmd_push(screen_update_cmd_t cmd, void *data) {
-  screen_update_msg_t msg = { .cmd = cmd, .data = data, .channel = 0 };
-  // OSC_DATA/FFT_DATA carry a struct adc_stream_block* — pull its channel
-  // out here so screen_update() can coalesce per (cmd, channel) instead of
-  // just cmd. Without this, a channel-0 and channel-1 push of the same cmd
-  // landing in the same drain window collide in the "keep only latest"
-  // table below, and whichever channel loses that race gets silently
-  // dropped — even if it was the one the user's currently looking at and
-  // the survivor was about to be filtered out anyway
-  if (cmd == SCREEN_UPDATE_OSC_DATA || cmd == SCREEN_UPDATE_FFT_DATA) {
-    msg.channel = ((const struct adc_stream_block *)data)->channel;
-  }
+  screen_update_msg_t msg = { .cmd = cmd, .data = data };
+  // Skipping is safe: the waiting one will read the newest values anyway,
+  // and queueing more would only fill the queue when the UI is slower than
+  // the 100 ms frame rate
+  if (is_refresh_cmd(cmd) && atomic_test_and_set_bit(s_pending, cmd)) { return; }
   if (k_msgq_put(&screen_update_msgq, &msg, K_NO_WAIT) != 0) {
+    if (is_refresh_cmd(cmd)) { atomic_clear_bit(s_pending, cmd); }
     LOG_WRN("Screen update message queue full. Dropping message");
   }
 }
 
 void screen_update(void) {
-  screen_update_msg_t latest[SCREEN_UPDATE_CMD_COUNT][ADC_STREAM_MAX_CHANNELS];
-  bool has_msg[SCREEN_UPDATE_CMD_COUNT][ADC_STREAM_MAX_CHANNELS] = {{false}};
+  screen_update_msg_t latest[SCREEN_UPDATE_CMD_COUNT];
+  bool has_msg[SCREEN_UPDATE_CMD_COUNT] = {false};
   screen_update_msg_t msg;
 
-  // Drain the entire queue, keeping only the latest message per
-  // (command, channel) pair.
+  // Drain the entire queue, keeping only the latest message per command
   while (k_msgq_get(&screen_update_msgq, &msg, K_NO_WAIT) == 0) {
-    latest[msg.cmd][msg.channel] = msg;
-    has_msg[msg.cmd][msg.channel] = true;
+    // Cleared before handling, so a frame arriving meanwhile queues again
+    if (is_refresh_cmd(msg.cmd)) { atomic_clear_bit(s_pending, msg.cmd); }
+    latest[msg.cmd] = msg;
+    has_msg[msg.cmd] = true;
   }
 
   // Each handler gets its own lock window
   for (int i = 0; i < SCREEN_UPDATE_CMD_COUNT; i++) {
-    for (int ch = 0; ch < ADC_STREAM_MAX_CHANNELS; ch++) {
-      if (!has_msg[i][ch]) continue;
-      lv_lock();
-      screen_update_handlers[i](latest[i][ch].data);
-      lv_unlock();
-    }
+    if (!has_msg[i]) continue;
+    lv_lock();
+    screen_update_handlers[i](latest[i].data);
+    lv_unlock();
   }
 }
 
@@ -87,88 +91,44 @@ void screen_update(void) {
 
 static void screen_update_plot_data(void *data)
 {
+  ARG_UNUSED(data);
   // Cant send data if screen is not active
   if(screen_manager_get_active_screen() != SCREEN_OSC) { return; }
 
-  const struct adc_stream_block *block = (const struct adc_stream_block *)data;
-  // Only the channel the user has selected on this screen (voltage or
-  // current) is relevant — every other channel's block is dropped here.
-  if(block->channel != scr_oscilloscope_get_active_channel()) { return; }
+  // Only the channel the user has selected on this screen (voltage or current)
+  const measurements_ch_t ch = scr_oscilloscope_get_active_channel();
 
-  scr_oscilloscope_update_chart(block->samples, block->count);
+  static uint16_t waveform[MEASUREMENTS_WAVEFORM_LEN];
+  const size_t n = measurements_get_waveform(ch, waveform, ARRAY_SIZE(waveform));
+  if (n == 0) { return; }
+  scr_oscilloscope_update_chart(waveform, n);
 
-  static float32_t input[CONFIG_ADC_SAMPLES] = {0};
-  float32_t peak = 0;
-  uint32_t idx = 0;
-  float32_t sqrt2 = 0.0;
-
-  // Convert 12-bit ADC samples to centered float [-1, 1]
-  for (uint32_t i = 0; i < block->count && i < CONFIG_ADC_SAMPLES; i++) {
-    input[i] = ((float32_t)block->samples[i] - 2048.0f) / 2048.0f;
-  }
-
-  arm_sqrt_f32(2, &sqrt2);
-  arm_absmax_f32(input, CONFIG_ADC_SAMPLES, &peak, &idx);
-
-  scr_oscilloscope_update_peak(peak);
-  scr_oscilloscope_update_rms(peak / sqrt2);
-  // Get max bin from FFT for main frequency
-  static arm_rfft_fast_instance_f32 fft_inst;
-  static float32_t fft_out[CONFIG_ADC_SAMPLES / 2];
-  static bool initialized = false;
-  uint32_t bin_max = 0;
-
-  if (!initialized) {
-    dsp_fft_init(&fft_inst);
-    initialized = true;
-  }
-  dsp_fft_run(&fft_inst, input, fft_out);
-  arm_max_f32(fft_out, CONFIG_ADC_SAMPLES / 2, &peak, &bin_max);
-  scr_oscilloscope_update_frequency(bin_max * (float)CONFIG_ADC_SAMPLING_FREQUENCY_HZ / CONFIG_ADC_SAMPLES);
+  measurements_snapshot_t snap;
+  if (!measurements_get(&snap)) { return; }
+  scr_oscilloscope_update_peak(snap.ch[ch].peak);
+  scr_oscilloscope_update_rms(snap.ch[ch].rms);
+  scr_oscilloscope_update_frequency(snap.ch[ch].freq_hz);
 }
 
 static void screen_update_fft_data(void *data)
 {
+  ARG_UNUSED(data);
   // Cant send data if screen is not active
   if(screen_manager_get_active_screen() != SCREEN_FFT) { return; }
 
-  const struct adc_stream_block *block = (const struct adc_stream_block *)data;
-  // Only the channel the user has selected on this screen (voltage or
-  // current) is relevant — every other channel's block is dropped here.
-  if(block->channel != scr_fft_get_active_channel()) { return; }
+  // Only the channel the user has selected on this screen (voltage or current)
+  const measurements_ch_t ch = scr_fft_get_active_channel();
 
-  static arm_rfft_fast_instance_f32 fft_inst;
-  static float32_t input[CONFIG_ADC_SAMPLES];
-  static float32_t fft_out[CONFIG_ADC_SAMPLES / 2];
-  static bool initialized = false;
+  static float spectrum[MEASUREMENTS_SPECTRUM_LEN];
+  const size_t n = measurements_get_spectrum(ch, spectrum, ARRAY_SIZE(spectrum));
+  if (n == 0) { return; }
+  scr_fft_update_chart(spectrum, n, MEASUREMENTS_SPECTRUM_RESOLUTION_HZ);
 
-  if (!initialized) {
-    dsp_fft_init(&fft_inst);
-    initialized = true;
-  }
-  // Hanning window to normalize sample start and end
-  static float32_t hanning_window[CONFIG_ADC_SAMPLES] = {0};
-  const float hanning_gain = 0.5;
-  arm_hanning_f32(hanning_window, CONFIG_ADC_SAMPLES);
-
-  // Convert 12-bit ADC samples to centered float [-1, 1]
-  for (uint32_t i = 0; i < block->count && i < CONFIG_ADC_SAMPLES; i++) {
-    input[i] = ((float32_t)block->samples[i] - 2048.0f) / 2048.0f;
-  }
-  // Apply hanning window
-  arm_mult_f32(input, hanning_window, input, CONFIG_ADC_SAMPLES);
-  for (uint32_t i = 0; i < CONFIG_ADC_SAMPLES; i++) { input[i] /= hanning_gain; }
-  dsp_fft_run(&fft_inst, input, fft_out);
-  scr_fft_update_chart(fft_out, CONFIG_ADC_SAMPLES / 2, (float)CONFIG_ADC_SAMPLING_FREQUENCY_HZ / CONFIG_ADC_SAMPLES);
-
-  // Get peak, rms and frequency value
-  float32_t sqrt2, peak;
-  uint32_t idx;
-  arm_sqrt_f32(2, &sqrt2);
-  arm_absmax_f32(fft_out, CONFIG_ADC_SAMPLES / 2, &peak, &idx);
-  scr_fft_update_frequency(idx * (float)CONFIG_ADC_SAMPLING_FREQUENCY_HZ / CONFIG_ADC_SAMPLES);
-  scr_fft_update_peak(peak);
-  scr_fft_update_rms(peak / sqrt2);
+  measurements_snapshot_t snap;
+  if (!measurements_get(&snap)) { return; }
+  scr_fft_update_frequency(snap.ch[ch].freq_hz);
+  scr_fft_update_peak(snap.ch[ch].peak);
+  scr_fft_update_rms(snap.ch[ch].rms);
 }
 
 static void screen_update_datetime(void *data)
