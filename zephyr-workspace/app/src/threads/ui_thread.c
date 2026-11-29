@@ -11,6 +11,7 @@
 #include "ui.h"
 
 #include "dev_state/dev_state.h"
+#include "measurements/measurements.h"
 
 LOG_MODULE_REGISTER(ui_thread, LOG_LEVEL_INF);
 
@@ -23,6 +24,7 @@ static const struct device *lvgl_encoder = DEVICE_DT_GET(DT_NODELABEL(lvgl_encod
 static void ui_init_minimal(void);
 static void rtc_timer_cb(struct k_timer *timer_id);
 static void on_dev_state_timeout(dev_state_timeout_evt_t evt);
+static void on_measurements_update(void);
 
 // Zephyr Timer to handle the RTC callback
 K_TIMER_DEFINE(rtc_timer, rtc_timer_cb, NULL);
@@ -47,6 +49,7 @@ void ui_thread(void *param1, void *param2, void *param3)
 
   screen_manager_init();
   screen_update_init();
+  measurements_set_update_cb(on_measurements_update);
 
   // Register timeout callback
   dev_state_set_timeout_cb(on_dev_state_timeout);
@@ -122,4 +125,15 @@ static void on_dev_state_timeout(dev_state_timeout_evt_t evt)
       LOG_WRN("Power-off timeout expired");
       break;
   }
+}
+
+/**
+ * @brief Called from ad_thread each time a new frame is published. Runs in
+ * that thread, so it only queues refreshes: the handlers read the data later
+ * from the UI thread.
+ */
+static void on_measurements_update(void)
+{
+  screen_update_cmd_push(SCREEN_UPDATE_OSC_DATA, NULL);
+  screen_update_cmd_push(SCREEN_UPDATE_FFT_DATA, NULL);
 }
