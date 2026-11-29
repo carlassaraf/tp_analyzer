@@ -11,6 +11,17 @@ void ui_chart_bind_ext_array(lv_obj_t *chart, uint16_t count) {
   lv_chart_set_series_ext_y_array(chart, ser, s_scaled);
 }
 
+void ui_chart_trim_redraw_area(lv_obj_t *chart, lv_obj_t *const *scales, size_t scale_count) {
+  if (chart == NULL) return;
+  // Scales have no ticks and no labels, they only cost layout and draw passes
+  for (size_t i = 0; i < scale_count; i++) {
+    if (scales[i] != NULL) lv_obj_add_flag(scales[i], LV_OBJ_FLAG_HIDDEN);
+  }
+  lv_obj_remove_flag(chart, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+  lv_obj_set_style_outline_width(chart, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+  lv_obj_set_style_outline_pad(chart, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+}
+
 void ui_chart_push_data(lv_obj_t *chart, const uint16_t *points, uint16_t count) {
   if (chart == NULL) return;
   lv_chart_series_t *ser = lv_chart_get_series_next(chart, NULL);
