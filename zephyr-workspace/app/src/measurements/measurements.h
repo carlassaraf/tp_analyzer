@@ -10,12 +10,22 @@
 /**
  * @file
  * Owns the processed values of every acquired channel. One producer (the
- * acquisition thread) feeds raw blocks in, any thread can copy out the
- * latest snapshot.
+ * acquisition thread) feeds frames in, any thread can copy out the latest
+ * values, waveform or spectrum.
  */
 
 /** Number of channels tracked */
 #define MEASUREMENTS_CH_COUNT ADC_STREAM_MAX_CHANNELS
+
+/** Samples per channel kept for display, one frame's worth */
+#define MEASUREMENTS_WAVEFORM_LEN CONFIG_ADC_SAMPLES
+
+/** Spectrum bins per channel, from DC to just below fs / 2 */
+#define MEASUREMENTS_SPECTRUM_LEN (CONFIG_ADC_SAMPLES / 2)
+
+/** Width of each spectrum bin, in Hz */
+#define MEASUREMENTS_SPECTRUM_RESOLUTION_HZ \
+  ((float)CONFIG_ADC_SAMPLING_FREQUENCY_HZ / CONFIG_ADC_SAMPLES)
 
 /** Position of a devicetree channel node within each frame */
 #define MEASUREMENTS_CH_IDX(label) DT_NODE_CHILD_IDX(DT_NODELABEL(label))
@@ -78,7 +88,7 @@ bool measurements_set_scale(measurements_ch_t ch, float units_per_count);
  * read during the call.
  * @param frame Frame received from the ADC stream
  * @return false if the frame does not hold exactly MEASUREMENTS_CH_COUNT
- * channels, nothing is published in that case
+ * channels of MEASUREMENTS_WAVEFORM_LEN samples, nothing is published then
  */
 bool measurements_process(const struct adc_stream_frame *frame);
 
@@ -88,5 +98,25 @@ bool measurements_process(const struct adc_stream_frame *frame);
  * @return false if nothing has been published yet
  */
 bool measurements_get(measurements_snapshot_t *out);
+
+/**
+ * @brief Copies out the raw samples of a channel from the latest frame
+ * @param ch Channel to copy
+ * @param dst Destination, in ADC counts
+ * @param max_len Room in dst, at most MEASUREMENTS_WAVEFORM_LEN are copied
+ * @return Number of samples copied, 0 if nothing has been published yet
+ */
+size_t measurements_get_waveform(measurements_ch_t ch, uint16_t *dst, size_t max_len);
+
+/**
+ * @brief Copies out the magnitude spectrum of a channel from the latest frame
+ * @note Hanning windowed and gain corrected, in the same units as the
+ * channel values (see measurements_set_scale())
+ * @param ch Channel to copy
+ * @param dst Destination, bin i is at i * MEASUREMENTS_SPECTRUM_RESOLUTION_HZ
+ * @param max_len Room in dst, at most MEASUREMENTS_SPECTRUM_LEN are copied
+ * @return Number of bins copied, 0 if nothing has been published yet
+ */
+size_t measurements_get_spectrum(measurements_ch_t ch, float *dst, size_t max_len);
 
 #endif /* MEASUREMENTS_H */
