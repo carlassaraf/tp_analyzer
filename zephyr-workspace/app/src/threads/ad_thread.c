@@ -1,6 +1,5 @@
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
-#include "lvgl/screen_update.h"
 #include "measurements/measurements.h"
 #include "ad_thread.h"
 #include "adc_stream.h"
@@ -12,9 +11,6 @@
 static const struct device *adc = DEVICE_DT_GET(DT_NODELABEL(adc_stream));
 /* Message queue used to get data from DMA */
 K_MSGQ_DEFINE(adc_msgq, sizeof(struct adc_stream_frame), 2, sizeof(void *));
-
-/* Per-channel storage this thread owns, indexed by position in the frame */
-static struct adc_stream_block s_channel_blocks[ADC_STREAM_MAX_CHANNELS];
 
 LOG_MODULE_REGISTER(ad_thread, LOG_LEVEL_INF);
 
@@ -84,22 +80,13 @@ void ad_thread(void *param1, void *param2, void *param3)
 		}
 #endif
 
-		// Process first, while the samples are guaranteed to be fresh
+		// Process while the samples are guaranteed to be fresh. Screens are
+		// notified through the measurements update callback, not from here
 		if (!measurements_process(&frame)) {
 			LOG_WRN("Could not process ADC frame %u", frame.seq);
 		}
 		if (frame.seq % LOG_SNAPSHOT_EVERY_FRAMES == 0) {
 			log_measurements();
-		}
-
-		// Screens still work on one channel at a time
-		for (uint8_t i = 0; i < MIN(frame.num_channels, ADC_STREAM_MAX_CHANNELS); i++) {
-			// Copy into this channel's persistent slot before handing a pointer to it off to another thread
-			s_channel_blocks[i] = adc_stream_frame_get_block(&frame, i);
-
-			// Pass on data to screens
-			screen_update_cmd_push(SCREEN_UPDATE_OSC_DATA, (void *)&s_channel_blocks[i]);
-			screen_update_cmd_push(SCREEN_UPDATE_FFT_DATA,  (void *)&s_channel_blocks[i]);
 		}
   }
 }
