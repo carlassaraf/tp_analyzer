@@ -3,13 +3,29 @@
 
 #include "lvgl.h"
 
+/** Widest trace supported, in pixel columns (the panel is 480 px wide) */
+#define UI_TRACE_MAX_COLS 480
+
+/** @brief How each column of a trace is drawn */
+typedef enum ui_trace_mode {
+  UI_TRACE_SPAN,  /**< From the column's lowest to highest value, like a scope */
+  UI_TRACE_BARS,  /**< From the bottom edge up to the column's value, like a spectrum */
+} ui_trace_mode_t;
+
 /**
- * @brief Binds the internal scaled buffer as the chart's external Y array.
- *        Call once from the screen's prepare() before data starts flowing.
- * @param chart Pointer to chart object
- * @param count Number of points the chart is configured for
+ * @brief A signal drawn into a chart as one filled run of pixels per column.
+ *        Much cheaper than an LVGL line series: plain fills, no anti-aliasing,
+ *        and only the columns inside the area being redrawn are touched.
+ *        Keep it static, LVGL holds a pointer to it.
  */
-void ui_chart_bind_ext_array(lv_obj_t *chart, uint16_t count);
+typedef struct ui_trace {
+  lv_obj_t *obj;                     /**< Chart drawn into */
+  ui_trace_mode_t mode;
+  lv_color_t color;
+  uint16_t cols;                     /**< Columns holding data, 0 draws nothing */
+  int16_t top[UI_TRACE_MAX_COLS];    /**< First row of each column, from the content top */
+  int16_t bot[UI_TRACE_MAX_COLS];    /**< Last row of each column, inclusive */
+} ui_trace_t;
 
 /**
  * @brief Shrinks what LVGL redraws on every chart update to the chart itself.
@@ -24,20 +40,32 @@ void ui_chart_bind_ext_array(lv_obj_t *chart, uint16_t count);
 void ui_chart_trim_redraw_area(lv_obj_t *chart, lv_obj_t *const *scales, size_t scale_count);
 
 /**
- * @brief Called to update chart values — writes scaled data then refreshes.
- * @param chart Pointer to chart to update
- * @param points Data points in Y axis
- * @param count Number of data points
+ * @brief Starts drawing a trace into a chart, between the chart's background
+ *        and its children (grid lines stay on top). Call from the screen's
+ *        prepare(), again whenever the chart object is rebuilt.
+ * @param trace Trace state, cleared here
+ * @param obj Chart (or any object) to draw into, within its content area
+ * @param mode How columns are drawn
+ * @param color Trace color
  */
-void ui_chart_push_data(lv_obj_t *chart, const uint16_t *points, uint16_t count);
+void ui_trace_attach(ui_trace_t *trace, lv_obj_t *obj, ui_trace_mode_t mode, lv_color_t color);
+
+/** @brief Changes the trace color and redraws it */
+void ui_trace_set_color(ui_trace_t *trace, lv_color_t color);
 
 /**
- * @brief Updates chart from a float array, scaling each value by `scale`
- * @param chart   Pointer to chart object
- * @param points  Float magnitudes (expected range 0..1)
- * @param count   Number of points (max 1024)
- * @param scale   Multiplier to map into chart Y range
+ * @brief Replaces the trace data and redraws it
+ * @param trace Trace to update
+ * @param lo Lowest value of each column, ignored (may be NULL) in UI_TRACE_BARS
+ * @param hi Highest value of each column
+ * @param cols Number of columns, at most the content width and UI_TRACE_MAX_COLS
+ * @param range_min Value drawn at the bottom edge
+ * @param range_max Value drawn at the top edge, values outside are clamped
  */
-void ui_chart_push_float_data(lv_obj_t *chart, const float *points, uint16_t count, float scale);
+void ui_trace_set(ui_trace_t *trace, const int32_t *lo, const int32_t *hi, uint16_t cols,
+                  int32_t range_min, int32_t range_max);
+
+/** @return Number of columns available in the trace's content area */
+uint16_t ui_trace_get_width(const ui_trace_t *trace);
 
 #endif

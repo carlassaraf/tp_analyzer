@@ -6,7 +6,6 @@
 #include "lvgl/helpers/chart.h"
 #include "lvgl/helpers/animations.h"
 
-#define CHART_PIXEL_WIDTH     414
 #define SIDE_MENU_X_HIDDEN    480
 #define SIDE_MENU_X_VISIBLE   296
 #define SIDE_MENU_TIMEOUT_MS  5000
@@ -29,7 +28,7 @@ typedef enum {
   SIGNAL_CNT,
 } displayed_signal_t;
 
-static lv_chart_series_t *s_oscilloscope_series = NULL;
+static ui_trace_t s_trace;  // Waveform drawn into the chart, see helpers/chart.h
 static lv_timer_t *s_hide_timer   = NULL;
 static bool        s_menu_visible = false;
 static uint32_t    s_init_tick;
@@ -65,18 +64,26 @@ static int32_t restore_selected_scale(lv_obj_t *parent, uint32_t idx);
 
 void scr_oscilloscope_update_chart(const uint16_t *points, uint16_t count)
 {
-  static uint16_t decimated[CHART_PIXEL_WIDTH];
+  static int32_t lo[UI_TRACE_MAX_COLS];
+  static int32_t hi[UI_TRACE_MAX_COLS];
+  const uint16_t cols = LV_MIN(ui_trace_get_width(&s_trace), count);
+  if (cols == 0) { return; }
 
-  for (uint16_t px = 0; px < CHART_PIXEL_WIDTH; px++) {
-    uint32_t start = (uint32_t)px * count / CHART_PIXEL_WIDTH;
-    uint32_t end   = (uint32_t)(px + 1) * count / CHART_PIXEL_WIDTH;
-    if (end > count) end = count;
-    uint32_t sum = 0;
-    for (uint32_t i = start; i < end; i++) sum += points[i];
-    decimated[px] = (uint16_t)(sum / (end - start));
+  // Lowest and highest sample of each pixel column ("peak detect"): unlike
+  // averaging, spikes narrower than a column stay visible
+  for (uint16_t px = 0; px < cols; px++) {
+    uint32_t start = (uint32_t)px * count / cols;
+    uint32_t end   = (uint32_t)(px + 1) * count / cols;
+    uint16_t min = points[start], max = points[start];
+    for (uint32_t i = start + 1; i < end; i++) {
+      if (points[i] < min) min = points[i];
+      if (points[i] > max) max = points[i];
+    }
+    lo[px] = min;
+    hi[px] = max;
   }
 
-  ui_chart_push_data(ui_scrOscilloscope_chartView, decimated, CHART_PIXEL_WIDTH);
+  ui_trace_set(&s_trace, lo, hi, cols, 0, 4095);
 }
 
 void scr_oscilloscope_update_peak(float raw_peak)
@@ -109,11 +116,8 @@ uint8_t scr_oscilloscope_get_active_channel(void)
 
 void scr_oscilloscope_prepare(void)
 {
-  s_oscilloscope_series = lv_chart_add_series(ui_scrOscilloscope_chartView,
-                      lv_color_hex(_ui_theme_color_Voltage[0]),
-                      LV_CHART_AXIS_PRIMARY_Y);
-  lv_chart_set_point_count(ui_scrOscilloscope_chartView, CHART_PIXEL_WIDTH);
-  ui_chart_bind_ext_array(ui_scrOscilloscope_chartView, CHART_PIXEL_WIDTH);
+  ui_trace_attach(&s_trace, ui_scrOscilloscope_chartView, UI_TRACE_SPAN,
+                  lv_color_hex(_ui_theme_color_Voltage[0]));
   lv_obj_t *const scales[] = {
     ui_scrOscilloscope_chartView_Xaxis, ui_scrOscilloscope_chartView_Yaxis1, ui_scrOscilloscope_chartView_Yaxis2,
   };
@@ -271,8 +275,7 @@ static void change_signal_cb(lv_event_t *event)
     lv_label_set_text(ui_scrOscilloscope_lblRmsUnit, "V");
     // Update colors
     lv_obj_set_style_text_color(ui_scrOscilloscope_lblPeakValue, lv_color_hex(_ui_theme_color_Voltage[0]), LV_PART_MAIN);
-    lv_chart_set_series_color(ui_scrOscilloscope_chartView, s_oscilloscope_series, lv_color_hex(_ui_theme_color_Voltage[0]));
-    lv_obj_invalidate(ui_scrOscilloscope_chartView);
+    ui_trace_set_color(&s_trace, lv_color_hex(_ui_theme_color_Voltage[0]));
     // Update signal variable
     s_curr_signal = SIGNAL_SP_VOLTAGE;
     s_curr_vscale = s_curr_voltage_scale;
@@ -286,8 +289,7 @@ static void change_signal_cb(lv_event_t *event)
     lv_label_set_text(ui_scrOscilloscope_lblRmsUnit, "A");
     // Update colors
     lv_obj_set_style_text_color(ui_scrOscilloscope_lblPeakValue, lv_color_hex(_ui_theme_color_Corriente[0]), LV_PART_MAIN);
-    lv_chart_set_series_color(ui_scrOscilloscope_chartView, s_oscilloscope_series, lv_color_hex(_ui_theme_color_Corriente[0]));
-    lv_obj_invalidate(ui_scrOscilloscope_chartView);
+    ui_trace_set_color(&s_trace, lv_color_hex(_ui_theme_color_Corriente[0]));
     // Update signal variable
     s_curr_signal = SIGNAL_SP_CURRENT;
     s_curr_vscale = s_curr_current_scale;

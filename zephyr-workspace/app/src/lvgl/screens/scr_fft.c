@@ -5,7 +5,6 @@
 #include "lvgl/helpers/animations.h"
 #include "lvgl.h"
 
-#define CHART_PIXEL_WIDTH     414
 #define SIDE_MENU_X_HIDDEN    480
 #define SIDE_MENU_X_VISIBLE   296
 #define SIDE_MENU_TIMEOUT_MS  5000
@@ -28,7 +27,7 @@ typedef enum {
   SIGNAL_CNT,
 } displayed_signal_t;
 
-static lv_chart_series_t *s_fft_series    = NULL;
+static ui_trace_t s_trace;  // Spectrum drawn into the chart, see helpers/chart.h
 static lv_timer_t        *s_hide_timer    = NULL;
 static bool               s_menu_visible  = false;
 static uint32_t           s_init_tick;
@@ -64,23 +63,26 @@ static int32_t restore_selected_scale(lv_obj_t *parent, uint32_t idx);
 
 void scr_fft_update_chart(const float *magnitudes, uint16_t count, float freq_resolution)
 {
-  static float decimated[CHART_PIXEL_WIDTH];
+  static int32_t hi[UI_TRACE_MAX_COLS];
+  const uint16_t cols = ui_trace_get_width(&s_trace);
   uint16_t bins_to_show = (uint16_t)((float)s_curr_span / freq_resolution);
   if (bins_to_show > count) bins_to_show = count;
+  if (cols == 0 || bins_to_show == 0) { return; }
 
-  for (uint16_t px = 0; px < CHART_PIXEL_WIDTH; px++) {
-    uint32_t start = (uint32_t)px * bins_to_show / CHART_PIXEL_WIDTH;
-    uint32_t end   = (uint32_t)(px + 1) * bins_to_show / CHART_PIXEL_WIDTH;
-    if (start == end) {
-      decimated[px] = magnitudes[start < bins_to_show ? start : bins_to_show - 1];
-    } else {
-      float sum = 0.0f;
-      for (uint32_t i = start; i < end; i++) sum += magnitudes[i];
-      decimated[px] = sum / (end - start);
+  for (uint16_t px = 0; px < cols; px++) {
+    uint32_t start = (uint32_t)px * bins_to_show / cols;
+    uint32_t end   = (uint32_t)(px + 1) * bins_to_show / cols;
+    // Narrow spans have fewer bins than columns: repeat the bin
+    if (end <= start) { end = start + 1; }
+    // Tallest bin of the column, so a harmonic is never averaged away
+    float max = magnitudes[start];
+    for (uint32_t i = start + 1; i < end; i++) {
+      if (magnitudes[i] > max) max = magnitudes[i];
     }
+    hi[px] = (int32_t)(max * (float)s_curr_vscale);
   }
-
-  ui_chart_push_float_data(ui_scrFFT_chartView, decimated, CHART_PIXEL_WIDTH, (float)s_curr_vscale);
+  // Same mapping as the chart's 0..vscale axis before
+  ui_trace_set(&s_trace, NULL, hi, cols, 0, (int32_t)s_curr_vscale);
 }
 
 void scr_fft_update_peak(float raw_peak)
@@ -118,12 +120,8 @@ uint8_t scr_fft_get_active_channel(void)
 
 void scr_fft_prepare(void)
 {
-  s_fft_series = lv_chart_add_series(ui_scrFFT_chartView,
-                    lv_color_hex(_ui_theme_color_Voltage[0]),
-                    LV_CHART_AXIS_PRIMARY_Y);
-  lv_chart_set_point_count(ui_scrFFT_chartView, CHART_PIXEL_WIDTH);
-  lv_obj_set_style_pad_column(ui_scrFFT_chartView, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-  ui_chart_bind_ext_array(ui_scrFFT_chartView, CHART_PIXEL_WIDTH);
+  ui_trace_attach(&s_trace, ui_scrFFT_chartView, UI_TRACE_BARS,
+                  lv_color_hex(_ui_theme_color_Voltage[0]));
   lv_obj_t *const scales[] = {
     ui_scrFFT_chartView_Xaxis, ui_scrFFT_chartView_Yaxis1, ui_scrFFT_chartView_Yaxis2,
   };
@@ -282,8 +280,7 @@ static void change_signal_cb(lv_event_t *event)
     lv_label_set_text(ui_scrFFT_lblRmsUnit, "V");
     // Update colors
     lv_obj_set_style_text_color(ui_scrFFT_lblPeakValue, lv_color_hex(_ui_theme_color_Voltage[0]), LV_PART_MAIN);
-    lv_chart_set_series_color(ui_scrFFT_chartView, s_fft_series, lv_color_hex(_ui_theme_color_Voltage[0]));
-    lv_obj_invalidate(ui_scrFFT_chartView);
+    ui_trace_set_color(&s_trace, lv_color_hex(_ui_theme_color_Voltage[0]));
     // Update signal variable
     s_curr_signal = SIGNAL_SP_VOLTAGE;
     s_curr_vscale = s_curr_voltage_scale;
@@ -297,8 +294,7 @@ static void change_signal_cb(lv_event_t *event)
     lv_label_set_text(ui_scrFFT_lblRmsUnit, "A");
     // Update colors
     lv_obj_set_style_text_color(ui_scrFFT_lblPeakValue, lv_color_hex(_ui_theme_color_Corriente[0]), LV_PART_MAIN);
-    lv_chart_set_series_color(ui_scrFFT_chartView, s_fft_series, lv_color_hex(_ui_theme_color_Corriente[0]));
-    lv_obj_invalidate(ui_scrFFT_chartView);
+    ui_trace_set_color(&s_trace, lv_color_hex(_ui_theme_color_Corriente[0]));
     // Update signal variable
     s_curr_signal = SIGNAL_SP_CURRENT;
     s_curr_vscale = s_curr_current_scale;
