@@ -5,12 +5,12 @@
 #include "lvgl/screen_manager.h"
 #include "lvgl/helpers/chart.h"
 #include "lvgl/helpers/animations.h"
+#include "lvgl/helpers/input_activity.h"
 
 #define SIDE_MENU_X_HIDDEN    480
 #define SIDE_MENU_X_VISIBLE   296
 #define SIDE_MENU_TIMEOUT_MS  5000
 #define SIDE_MENU_ANIM_MS     250
-#define INIT_GRACE_MS         200  // ignore encoder for 200ms after entering screen
 #define VSCALE_CNT            4
 #define HSCALE_CNT            5
 
@@ -29,9 +29,8 @@ typedef enum {
 } displayed_signal_t;
 
 static ui_trace_t s_trace;  // Waveform drawn into the chart, see helpers/chart.h
-static lv_timer_t *s_hide_timer   = NULL;
 static bool        s_menu_visible = false;
-static uint32_t    s_init_tick;
+static ui_input_activity_t s_activity;
 static menu_page_t s_menu_page = MENU_PAGE_MAIN;
 static displayed_signal_t s_curr_signal = SIGNAL_SP_VOLTAGE;
 static const uint32_t s_vscales[SIGNAL_CNT][VSCALE_CNT] = {
@@ -49,7 +48,6 @@ static uint32_t s_curr_hscale = 20;
 
 static void side_menu_show(void);
 static void side_menu_hide(void);
-static void hide_timer_cb(lv_timer_t *timer);
 static void change_signal_cb(lv_event_t *event);
 static void enter_scale_menu_cb(lv_event_t *event);
 static void enter_time_menu_cb(lv_event_t *event);
@@ -163,7 +161,8 @@ void scr_oscilloscope_init(void)
   lv_obj_set_x(ui_scrOscilloscope_cntSideMenu, SIDE_MENU_X_HIDDEN);
   lv_obj_remove_flag(ui_scrOscilloscope_cntSideMenu, LV_OBJ_FLAG_HIDDEN);
   s_menu_visible = false;
-  s_init_tick    = lv_tick_get();
+  // Ignore the click that opened this screen, only later input opens the menu
+  ui_input_activity_reset(&s_activity);
   // Update scales accordingly
   lv_label_set_text_fmt(ui_scrOscilloscope_lblTop, "+%d", s_curr_vscale);
   lv_label_set_text_fmt(ui_scrOscilloscope_lblBot, "-%d", s_curr_vscale);
@@ -190,31 +189,18 @@ void scr_oscilloscope_init(void)
 void scr_oscilloscope_deinit(void)
 {
   SCR_CLEAR_GROUP();
-  if (s_hide_timer != NULL) {
-    lv_timer_delete(s_hide_timer);
-    s_hide_timer = NULL;
-  }
   lv_obj_add_flag(ui_scrOscilloscope_cntSideMenu, LV_OBJ_FLAG_HIDDEN);
   s_menu_visible = false;
 }
 
 void scr_oscilloscope_step(void)
 {
-  // // Skip the first 200ms to avoid the encoder button press used to navigate here
-  // // from immediately triggering the side menu.
-  // if (lv_tick_elaps(s_init_tick) < INIT_GRACE_MS) return;
-
-  // // lvgl_port_get_encoder_diff() returns the raw diff from the last indev read
-  // // (set inside lv_task_handler()) and clears it — non-zero means the encoder
-  // // rotated this frame, regardless of how long the display flush took.
-  // bool encoder_active = lvgl_port_get_encoder_diff() != 0;
-
-  // if (!encoder_active) return;
-
-  if (!s_menu_visible) {
+  // Any encoder input (re)opens the menu, idle time closes it. Runs in the
+  // LVGL thread, and only while this screen is active, so nothing to clean up
+  if (ui_input_activity_new(&s_activity)) {
     side_menu_show();
-  } else if (s_hide_timer != NULL) {
-    lv_timer_reset(s_hide_timer);
+  } else if (s_menu_visible && ui_input_idle_ms() > SIDE_MENU_TIMEOUT_MS) {
+    side_menu_hide();
   }
 }
 
@@ -223,10 +209,11 @@ void scr_oscilloscope_step(void)
 /** @brief Called to show the side menu. Animates to left and updates input group */
 static void side_menu_show(void)
 {
+  // Nothing to do if it's already shown
+  if (s_menu_visible) { return; }
   animation_move_to_side(ui_scrOscilloscope_cntSideMenu,
                          SIDE_MENU_X_HIDDEN, SIDE_MENU_X_VISIBLE,
                          SIDE_MENU_ANIM_MS);
-  s_hide_timer   = lv_timer_create(hide_timer_cb, SIDE_MENU_TIMEOUT_MS, NULL);
   SCR_ADD_TO_GROUP(ui_scrOscilloscope_cntSigVoltage);
   SCR_ADD_TO_GROUP(ui_scrOscilloscope_cntSigCorriente);
   SCR_ADD_TO_GROUP(ui_scrOscilloscope_cntScaleV);
@@ -248,14 +235,6 @@ static void side_menu_hide(void) {
   lv_obj_set_x(ui_scrOscilloscope_cntTimeMenu, 184);
   // Restore menu pointer
   s_menu_page = MENU_PAGE_MAIN;
-}
-
-/** @brief Timer callback to clear menu */
-static void hide_timer_cb(lv_timer_t *timer)
-{
-  lv_timer_delete(timer);
-  s_hide_timer = NULL;
-  side_menu_hide();
 }
 
 /** @brief Clicked callback to update signal displayed */
