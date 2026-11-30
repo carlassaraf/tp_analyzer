@@ -15,10 +15,10 @@ lv_obj_remove_style_all(cui_contTopBar);
 lv_obj_set_width( cui_contTopBar, 480);
 lv_obj_set_height( cui_contTopBar, 30);
 lv_obj_remove_flag( cui_contTopBar, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE );    /// Flags
-ui_object_set_themeable_style_property(cui_contTopBar, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_BG_COLOR, _ui_theme_color_Panel);
-ui_object_set_themeable_style_property(cui_contTopBar, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_BG_OPA, _ui_theme_alpha_Panel);
-ui_object_set_themeable_style_property(cui_contTopBar, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_BORDER_COLOR, _ui_theme_color_Card_Border);
-ui_object_set_themeable_style_property(cui_contTopBar, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_BORDER_OPA, _ui_theme_alpha_Card_Border);
+ui_object_set_themeable_style_property(cui_contTopBar, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_BG_COLOR, _ui_theme_color_Surface_Panel);
+ui_object_set_themeable_style_property(cui_contTopBar, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_BG_OPA, _ui_theme_alpha_Surface_Panel);
+ui_object_set_themeable_style_property(cui_contTopBar, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_BORDER_COLOR, _ui_theme_color_Border_Subtle);
+ui_object_set_themeable_style_property(cui_contTopBar, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_BORDER_OPA, _ui_theme_alpha_Border_Subtle);
 lv_obj_set_style_border_width(cui_contTopBar, 1, LV_PART_MAIN| LV_STATE_DEFAULT);
 
 lv_obj_t *cui_imgLogo;
@@ -40,9 +40,9 @@ lv_obj_set_x( cui_lblName, 37 );
 lv_obj_set_y( cui_lblName, 0 );
 lv_obj_set_align( cui_lblName, LV_ALIGN_LEFT_MID );
 lv_label_set_text(cui_lblName,"ATRI-01");
-ui_object_set_themeable_style_property(cui_lblName, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_TEXT_COLOR, _ui_theme_color_Font_Secundario);
-ui_object_set_themeable_style_property(cui_lblName, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_TEXT_OPA, _ui_theme_alpha_Font_Secundario);
-lv_obj_set_style_text_font(cui_lblName, &ui_font_MonoMed11, LV_PART_MAIN| LV_STATE_DEFAULT);
+ui_object_set_themeable_style_property(cui_lblName, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_TEXT_COLOR, _ui_theme_color_Text_Secondary);
+ui_object_set_themeable_style_property(cui_lblName, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_TEXT_OPA, _ui_theme_alpha_Text_Secondary);
+lv_obj_set_style_text_font(cui_lblName, &ui_font_Mono_Regular_10, LV_PART_MAIN| LV_STATE_DEFAULT);
 
 lv_obj_t *cui_imgSd;
 cui_imgSd = lv_image_create(cui_contTopBar);
@@ -64,9 +64,9 @@ lv_obj_set_x( cui_lblTime, 387 );
 lv_obj_set_y( cui_lblTime, 0 );
 lv_obj_set_align( cui_lblTime, LV_ALIGN_LEFT_MID );
 lv_label_set_text(cui_lblTime,"14:32");
-ui_object_set_themeable_style_property(cui_lblTime, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_TEXT_COLOR, _ui_theme_color_Font_Primario);
-ui_object_set_themeable_style_property(cui_lblTime, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_TEXT_OPA, _ui_theme_alpha_Font_Primario);
-lv_obj_set_style_text_font(cui_lblTime, &ui_font_MonoBold13, LV_PART_MAIN| LV_STATE_DEFAULT);
+ui_object_set_themeable_style_property(cui_lblTime, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_TEXT_COLOR, _ui_theme_color_Text_Primary);
+ui_object_set_themeable_style_property(cui_lblTime, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_TEXT_OPA, _ui_theme_alpha_Text_Primary);
+lv_obj_set_style_text_font(cui_lblTime, &ui_font_Mono_Bold_13, LV_PART_MAIN| LV_STATE_DEFAULT);
 
 lv_obj_t *cui_lblDate;
 cui_lblDate = lv_label_create(cui_contTopBar);
@@ -76,9 +76,9 @@ lv_obj_set_x( cui_lblDate, 433 );
 lv_obj_set_y( cui_lblDate, 1 );
 lv_obj_set_align( cui_lblDate, LV_ALIGN_LEFT_MID );
 lv_label_set_text(cui_lblDate,"13 JUN");
-ui_object_set_themeable_style_property(cui_lblDate, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_TEXT_COLOR, _ui_theme_color_Font_Atenuado);
-ui_object_set_themeable_style_property(cui_lblDate, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_TEXT_OPA, _ui_theme_alpha_Font_Atenuado);
-lv_obj_set_style_text_font(cui_lblDate, &ui_font_MonoMed10, LV_PART_MAIN| LV_STATE_DEFAULT);
+ui_object_set_themeable_style_property(cui_lblDate, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_TEXT_COLOR, _ui_theme_color_Text_Muted);
+ui_object_set_themeable_style_property(cui_lblDate, LV_PART_MAIN| LV_STATE_DEFAULT, LV_STYLE_TEXT_OPA, _ui_theme_alpha_Text_Muted);
+lv_obj_set_style_text_font(cui_lblDate, &ui_font_Mono_Regular_10, LV_PART_MAIN| LV_STATE_DEFAULT);
 
 lv_obj_t ** children = lv_malloc(sizeof(lv_obj_t *) * _UI_COMP_CONTTOPBAR_NUM);
 children[UI_COMP_CONTTOPBAR_CONTTOPBAR] = cui_contTopBar;
