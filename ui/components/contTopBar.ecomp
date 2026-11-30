@@ -643,7 +643,7 @@
                   "nid": 10410,
                   "flags": 4096,
                   "strtype": "_style/Text_Color",
-                  "strval": "Font Secundario",
+                  "strval": "Text Secondary",
                   "integer": 1000332,
                   "intarray": [
                     139,
@@ -656,7 +656,7 @@
                 {
                   "nid": 10450,
                   "strtype": "_style/Text_Font",
-                  "strval": "MonoMed11",
+                  "strval": "Mono_Regular_10",
                   "InheritedType": 3
                 }
               ],
@@ -1313,7 +1313,7 @@
                   "nid": 10410,
                   "flags": 4096,
                   "strtype": "_style/Text_Color",
-                  "strval": "Font Primario",
+                  "strval": "Text Primary",
                   "integer": 1000331,
                   "intarray": [
                     230,
@@ -1326,7 +1326,7 @@
                 {
                   "nid": 10450,
                   "strtype": "_style/Text_Font",
-                  "strval": "MonoBold13",
+                  "strval": "Mono_Bold_13",
                   "InheritedType": 3
                 }
               ],
@@ -1655,7 +1655,7 @@
                   "nid": 10410,
                   "flags": 4096,
                   "strtype": "_style/Text_Color",
-                  "strval": "Font Atenuado",
+                  "strval": "Text Muted",
                   "integer": 1000333,
                   "intarray": [
                     91,
@@ -1668,7 +1668,7 @@
                 {
                   "nid": 10450,
                   "strtype": "_style/Text_Font",
-                  "strval": "MonoMed10",
+                  "strval": "Mono_Regular_10",
                   "InheritedType": 3
                 }
               ],
@@ -1973,7 +1973,7 @@
               "nid": 10520,
               "flags": 4096,
               "strtype": "_style/Bg_Color",
-              "strval": "Panel",
+              "strval": "Surface Panel",
               "integer": 1000330,
               "intarray": [
                 22,
@@ -1987,7 +1987,7 @@
               "nid": 10710,
               "flags": 4096,
               "strtype": "_style/Border_Color",
-              "strval": "Card Border",
+              "strval": "Border Subtle",
               "integer": 1000336,
               "intarray": [
                 35,
