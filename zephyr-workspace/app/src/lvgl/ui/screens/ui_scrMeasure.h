@@ -18,7 +18,6 @@ extern lv_obj_t *ui_scrMeasure_contTopBar;
 extern lv_obj_t *ui_scrMeasure_lblMeasure;
 extern void ui_event_scrMeasure_btnBack( lv_event_t * e);
 extern lv_obj_t *ui_scrMeasure_btnBack;
-extern void ui_event_scrMeasure_cntVoltage( lv_event_t * e);
 extern lv_obj_t *ui_scrMeasure_cntVoltage;
 extern lv_obj_t *ui_scrMeasure_lblVoltage;
 extern lv_obj_t *ui_scrMeasure_cntVrms;
@@ -36,7 +35,6 @@ extern lv_obj_t *ui_scrMeasure_lblVthdUnit;
 extern lv_obj_t *ui_scrMeasure_cntVcrest;
 extern lv_obj_t *ui_scrMeasure_lblVcrest;
 extern lv_obj_t *ui_scrMeasure_lblVcrestV;
-extern void ui_event_scrMeasure_cntCurrent( lv_event_t * e);
 extern lv_obj_t *ui_scrMeasure_cntCurrent;
 extern lv_obj_t *ui_scrMeasure_lblCurrent;
 extern lv_obj_t *ui_scrMeasure_cntIrms;
@@ -54,7 +52,6 @@ extern lv_obj_t *ui_scrMeasure_lblIthdUnit;
 extern lv_obj_t *ui_scrMeasure_cntIcrest;
 extern lv_obj_t *ui_scrMeasure_lblIcrest;
 extern lv_obj_t *ui_scrMeasure_lblIcrestV;
-extern void ui_event_scrMeasure_cntPower( lv_event_t * e);
 extern lv_obj_t *ui_scrMeasure_cntPower;
 extern lv_obj_t *ui_scrMeasure_lblPower;
 extern lv_obj_t *ui_scrMeasure_cntP;
@@ -75,6 +72,14 @@ extern lv_obj_t *ui_scrMeasure_lblIcrestV1;
 extern lv_obj_t *ui_scrMeasure_cntCosPhi;
 extern lv_obj_t *ui_scrMeasure_lblCosPhi;
 extern lv_obj_t *ui_scrMeasure_lblCosPhiV;
+extern lv_obj_t *ui_scrMeasure_cntL1;
+extern lv_obj_t *ui_scrMeasure_lblL1;
+extern lv_obj_t *ui_scrMeasure_cntL2;
+extern lv_obj_t *ui_scrMeasure_lblL2;
+extern lv_obj_t *ui_scrMeasure_cntL3;
+extern lv_obj_t *ui_scrMeasure_lblL3;
+extern lv_obj_t *ui_scrMeasure_cntN;
+extern lv_obj_t *ui_scrMeasure_lblN;
 // CUSTOM VARIABLES
 
 #ifdef __cplusplus

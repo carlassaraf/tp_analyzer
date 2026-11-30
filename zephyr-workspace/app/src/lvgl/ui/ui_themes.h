@@ -10,70 +10,118 @@
 extern "C" {
 #endif
 
-#define UI_THEME_COLOR_BASE 0
-#define UI_THEME_COLOR_PANEL 1
-#define UI_THEME_COLOR_FONT_PRIMARIO 2
-#define UI_THEME_COLOR_FONT_SECUNDARIO 3
-#define UI_THEME_COLOR_FONT_ATENUADO 4
-#define UI_THEME_COLOR_FOCO 5
-#define UI_THEME_COLOR_CARD 6
-#define UI_THEME_COLOR_CARD_BORDER 7
-#define UI_THEME_COLOR_CARD_FOCUSED 8
-#define UI_THEME_COLOR_BORDER_FOCUSED 9
-#define UI_THEME_COLOR_ICON_BORDER 10
-#define UI_THEME_COLOR_ICON_BG 11
-#define UI_THEME_COLOR_ICON_BG_FOCUSED 12
-#define UI_THEME_COLOR_VOLTAGE 13
-#define UI_THEME_COLOR_CORRIENTE 14
+#define UI_THEME_COLOR_SURFACE_BASE 0
+#define UI_THEME_COLOR_SURFACE_PANEL 1
+#define UI_THEME_COLOR_SURFACE_CARD 2
+#define UI_THEME_COLOR_SURFACE_SUNKEN 3
+#define UI_THEME_COLOR_SURFACE_ICON 4
+#define UI_THEME_COLOR_BORDER_SUBTLE 5
+#define UI_THEME_COLOR_BORDER_ICON 6
+#define UI_THEME_COLOR_TEXT_PRIMARY 7
+#define UI_THEME_COLOR_TEXT_SECONDARY 8
+#define UI_THEME_COLOR_TEXT_MUTED 9
+#define UI_THEME_COLOR_STATUS_RECORDING 10
+#define UI_THEME_COLOR_ACCENT_MAIN 11
+#define UI_THEME_COLOR_ACCENT_FOCUS_BG 12
+#define UI_THEME_COLOR_ACCENT_ACTIVE_BG 13
+#define UI_THEME_COLOR_ACCENT_ACTIVE_BORDER 14
+#define UI_THEME_COLOR_VOLTAGE_MAIN 15
+#define UI_THEME_COLOR_VOLTAGE_FOCUS_BG 16
+#define UI_THEME_COLOR_VOLTAGE_ACTIVE_BG 17
+#define UI_THEME_COLOR_VOLTAGE_ACTIVE_BORDER 18
+#define UI_THEME_COLOR_CURRENT_MAIN 19
+#define UI_THEME_COLOR_CURRENT_FOCUS_BG 20
+#define UI_THEME_COLOR_CURRENT_ACTIVE_BG 21
+#define UI_THEME_COLOR_CURRENT_ACTIVE_BORDER 22
+#define UI_THEME_COLOR_POWER_MAIN 23
+#define UI_THEME_COLOR_POWER_FOCUS_BG 24
+#define UI_THEME_COLOR_POWER_ACTIVE_BG 25
+#define UI_THEME_COLOR_POWER_ACTIVE_BORDER 26
 
 #define UI_THEME_DEFAULT 0
 
 #define UI_THEME_DARK 1
 
-extern const ui_theme_variable_t _ui_theme_color_Base[2];
-extern const ui_theme_variable_t _ui_theme_alpha_Base[2];
+extern const ui_theme_variable_t _ui_theme_color_Surface_Base[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Surface_Base[2];
 
-extern const ui_theme_variable_t _ui_theme_color_Panel[2];
-extern const ui_theme_variable_t _ui_theme_alpha_Panel[2];
+extern const ui_theme_variable_t _ui_theme_color_Surface_Panel[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Surface_Panel[2];
 
-extern const ui_theme_variable_t _ui_theme_color_Font_Primario[2];
-extern const ui_theme_variable_t _ui_theme_alpha_Font_Primario[2];
+extern const ui_theme_variable_t _ui_theme_color_Surface_Card[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Surface_Card[2];
 
-extern const ui_theme_variable_t _ui_theme_color_Font_Secundario[2];
-extern const ui_theme_variable_t _ui_theme_alpha_Font_Secundario[2];
+extern const ui_theme_variable_t _ui_theme_color_Surface_Sunken[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Surface_Sunken[2];
 
-extern const ui_theme_variable_t _ui_theme_color_Font_Atenuado[2];
-extern const ui_theme_variable_t _ui_theme_alpha_Font_Atenuado[2];
+extern const ui_theme_variable_t _ui_theme_color_Surface_Icon[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Surface_Icon[2];
 
-extern const ui_theme_variable_t _ui_theme_color_Foco[2];
-extern const ui_theme_variable_t _ui_theme_alpha_Foco[2];
+extern const ui_theme_variable_t _ui_theme_color_Border_Subtle[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Border_Subtle[2];
 
-extern const ui_theme_variable_t _ui_theme_color_Card[2];
-extern const ui_theme_variable_t _ui_theme_alpha_Card[2];
+extern const ui_theme_variable_t _ui_theme_color_Border_Icon[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Border_Icon[2];
 
-extern const ui_theme_variable_t _ui_theme_color_Card_Border[2];
-extern const ui_theme_variable_t _ui_theme_alpha_Card_Border[2];
+extern const ui_theme_variable_t _ui_theme_color_Text_Primary[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Text_Primary[2];
 
-extern const ui_theme_variable_t _ui_theme_color_Card_Focused[2];
-extern const ui_theme_variable_t _ui_theme_alpha_Card_Focused[2];
+extern const ui_theme_variable_t _ui_theme_color_Text_Secondary[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Text_Secondary[2];
 
-extern const ui_theme_variable_t _ui_theme_color_Border_Focused[2];
-extern const ui_theme_variable_t _ui_theme_alpha_Border_Focused[2];
+extern const ui_theme_variable_t _ui_theme_color_Text_Muted[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Text_Muted[2];
 
-extern const ui_theme_variable_t _ui_theme_color_Icon_Border[2];
-extern const ui_theme_variable_t _ui_theme_alpha_Icon_Border[2];
+extern const ui_theme_variable_t _ui_theme_color_Status_Recording[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Status_Recording[2];
 
-extern const ui_theme_variable_t _ui_theme_color_Icon_Bg[2];
-extern const ui_theme_variable_t _ui_theme_alpha_Icon_Bg[2];
+extern const ui_theme_variable_t _ui_theme_color_Accent_Main[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Accent_Main[2];
 
-extern const ui_theme_variable_t _ui_theme_color_Icon_Bg_Focused[2];
-extern const ui_theme_variable_t _ui_theme_alpha_Icon_Bg_Focused[2];
+extern const ui_theme_variable_t _ui_theme_color_Accent_Focus_Bg[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Accent_Focus_Bg[2];
 
-extern const ui_theme_variable_t _ui_theme_color_Voltage[2];
-extern const ui_theme_variable_t _ui_theme_alpha_Voltage[2];
+extern const ui_theme_variable_t _ui_theme_color_Accent_Active_Bg[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Accent_Active_Bg[2];
 
-extern const ui_theme_variable_t _ui_theme_color_Corriente[2];
-extern const ui_theme_variable_t _ui_theme_alpha_Corriente[2];
+extern const ui_theme_variable_t _ui_theme_color_Accent_Active_Border[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Accent_Active_Border[2];
+
+extern const ui_theme_variable_t _ui_theme_color_Voltage_Main[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Voltage_Main[2];
+
+extern const ui_theme_variable_t _ui_theme_color_Voltage_Focus_Bg[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Voltage_Focus_Bg[2];
+
+extern const ui_theme_variable_t _ui_theme_color_Voltage_Active_Bg[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Voltage_Active_Bg[2];
+
+extern const ui_theme_variable_t _ui_theme_color_Voltage_Active_Border[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Voltage_Active_Border[2];
+
+extern const ui_theme_variable_t _ui_theme_color_Current_Main[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Current_Main[2];
+
+extern const ui_theme_variable_t _ui_theme_color_Current_Focus_Bg[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Current_Focus_Bg[2];
+
+extern const ui_theme_variable_t _ui_theme_color_Current_Active_Bg[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Current_Active_Bg[2];
+
+extern const ui_theme_variable_t _ui_theme_color_Current_Active_Border[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Current_Active_Border[2];
+
+extern const ui_theme_variable_t _ui_theme_color_Power_Main[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Power_Main[2];
+
+extern const ui_theme_variable_t _ui_theme_color_Power_Focus_Bg[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Power_Focus_Bg[2];
+
+extern const ui_theme_variable_t _ui_theme_color_Power_Active_Bg[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Power_Active_Bg[2];
+
+extern const ui_theme_variable_t _ui_theme_color_Power_Active_Border[2];
+extern const ui_theme_variable_t _ui_theme_alpha_Power_Active_Border[2];
 
 extern const uint32_t* ui_theme_colors[2];
 extern const uint8_t* ui_theme_alphas[2];

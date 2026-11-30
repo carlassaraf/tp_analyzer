@@ -39,7 +39,6 @@ static const uint32_t s_vscales[SIGNAL_CNT][VSCALE_CNT] = {
 static const uint32_t s_spans[SPAN_CNT] = {
   100, 500, 1000, 2000, 5000
 };
-static const uint32_t s_sig_colors[SIGNAL_CNT] = { 0xFFD23F, 0x33D6EE };
 static uint32_t s_curr_voltage_scale = 400;
 static uint32_t s_curr_current_scale = 10;
 static uint32_t s_curr_vscale        = 400;
@@ -47,6 +46,8 @@ static uint32_t s_curr_span          = 1000;
 
 static void side_menu_show(void);
 static void side_menu_hide(void);
+static void show_signal(displayed_signal_t signal);
+static lv_color_t signal_color(void);
 static void change_signal_cb(lv_event_t *event);
 static void enter_scale_menu_cb(lv_event_t *event);
 static void enter_span_menu_cb(lv_event_t *event);
@@ -118,8 +119,7 @@ uint8_t scr_fft_get_active_channel(void)
 
 void scr_fft_prepare(void)
 {
-  ui_trace_attach(&s_trace, ui_scrFFT_chartView, UI_TRACE_BARS,
-                  lv_color_hex(_ui_theme_color_Voltage[0]));
+  ui_trace_attach(&s_trace, ui_scrFFT_chartView, UI_TRACE_BARS, signal_color());
   // While the side menu is open, don't redraw the chart (and the menu) under it
   ui_trace_set_occluder(&s_trace, ui_scrFFT_cntSideMenu);
   lv_obj_t *const scales[] = {
@@ -139,6 +139,9 @@ void scr_fft_prepare(void)
   lv_obj_add_flag(ui_scrFFT_cntSpan3, LV_OBJ_FLAG_EVENT_TRICKLE);
   lv_obj_add_flag(ui_scrFFT_cntSpan4, LV_OBJ_FLAG_EVENT_TRICKLE);
   lv_obj_add_flag(ui_scrFFT_cntSpan5, LV_OBJ_FLAG_EVENT_TRICKLE);
+  // The signal buttons also pass their state (focused, active) to their labels
+  lv_obj_add_flag(ui_scrFFT_cntSigVoltage, LV_OBJ_FLAG_STATE_TRICKLE);
+  lv_obj_add_flag(ui_scrFFT_cntSigCorriente, LV_OBJ_FLAG_STATE_TRICKLE);
   // Add callback event to change signal shown
   lv_obj_add_event_cb(ui_scrFFT_cntSigVoltage, change_signal_cb, LV_EVENT_CLICKED, NULL);
   lv_obj_add_event_cb(ui_scrFFT_cntSigCorriente, change_signal_cb, LV_EVENT_CLICKED, NULL);
@@ -169,21 +172,12 @@ void scr_fft_init(void)
   s_menu_visible = false;
   // Ignore the click that opened this screen, only later input opens the menu
   ui_input_activity_reset(&s_activity);
+  // Restore the active signal with its vertical scale
+  show_signal(s_curr_signal);
   // Update scales accordingly
-  lv_chart_set_axis_range(ui_scrFFT_chartView, LV_CHART_AXIS_PRIMARY_Y, 0, s_curr_vscale);
-  lv_label_set_text_fmt(ui_scrFFT_lblTop, "%d", s_curr_vscale);
-  lv_label_set_text(ui_scrFFT_lblBot, "0");
-  lv_label_set_text_fmt(ui_scrFFT_lblScaleVValue, "%d %s", s_curr_vscale, (s_curr_signal == SIGNAL_SP_VOLTAGE) ? "V" : "A");
   lv_label_set_text_fmt(ui_scrFFT_lblScaleHValue, "%d Hz", s_curr_span);
-  update_vscales();
   update_spans();
-  // Restore styles and states of vertical and frequency span scales
-  for (uint32_t i = 0; i < VSCALE_CNT; i++) {
-    if (s_vscales[s_curr_signal][i] == s_curr_vscale) {
-      restore_selected_scale(ui_scrFFT_cntScales, i);
-      break;
-    }
-  }
+  // Restore styles and states of the selected option
   for (uint32_t i = 0; i < SPAN_CNT; i++) {
     if (s_spans[i] == s_curr_span) {
       restore_selected_scale(ui_scrFFT_cntSpans, i);
@@ -244,48 +238,48 @@ static void side_menu_hide(void)
   s_menu_page = MENU_PAGE_MAIN;
 }
 
+/** @brief Theme color of the displayed signal */
+static lv_color_t signal_color(void)
+{
+  return lv_color_hex((s_curr_signal == SIGNAL_SP_CURRENT) ? _ui_theme_color_Current_Main[ui_theme_idx]
+                                                           : _ui_theme_color_Voltage_Main[ui_theme_idx]);
+}
+
 /** @brief Clicked callback to update signal displayed */
 static void change_signal_cb(lv_event_t *event)
 {
-  lv_obj_t *target = lv_event_get_target_obj(event);
-  // Check what signal is shown
-  if (target == ui_scrFFT_cntSigVoltage) {
-    // Set signal in menu
-    lv_obj_remove_state(ui_scrFFT_cntSigCorriente, LV_STATE_CHECKED);
-    lv_obj_add_flag(ui_scrFFT_cntCorriente, LV_OBJ_FLAG_HIDDEN);
-    // Set signal in screen
-    lv_obj_add_state(ui_scrFFT_cntSigVoltage, LV_STATE_CHECKED);
-    lv_obj_remove_flag(ui_scrFFT_cntTension, LV_OBJ_FLAG_HIDDEN);
-    // Update units
-    lv_label_set_text(ui_scrFFT_lblPeakUnit, "V");
-    lv_label_set_text(ui_scrFFT_lblRmsUnit, "V");
-    // Update colors
-    lv_obj_set_style_text_color(ui_scrFFT_lblPeakValue, lv_color_hex(_ui_theme_color_Voltage[0]), LV_PART_MAIN);
-    ui_trace_set_color(&s_trace, lv_color_hex(_ui_theme_color_Voltage[0]));
-    // Update signal variable
-    s_curr_signal = SIGNAL_SP_VOLTAGE;
-    s_curr_vscale = s_curr_voltage_scale;
-  } else if (target == ui_scrFFT_cntSigCorriente) {
-    lv_obj_remove_state(ui_scrFFT_cntSigVoltage, LV_STATE_CHECKED);
-    lv_obj_add_flag(ui_scrFFT_cntTension, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_add_state(ui_scrFFT_cntSigCorriente, LV_STATE_CHECKED);
-    lv_obj_remove_flag(ui_scrFFT_cntCorriente, LV_OBJ_FLAG_HIDDEN);
-    // Update units
-    lv_label_set_text(ui_scrFFT_lblPeakUnit, "A");
-    lv_label_set_text(ui_scrFFT_lblRmsUnit, "A");
-    // Update colors
-    lv_obj_set_style_text_color(ui_scrFFT_lblPeakValue, lv_color_hex(_ui_theme_color_Corriente[0]), LV_PART_MAIN);
-    ui_trace_set_color(&s_trace, lv_color_hex(_ui_theme_color_Corriente[0]));
-    // Update signal variable
-    s_curr_signal = SIGNAL_SP_CURRENT;
-    s_curr_vscale = s_curr_current_scale;
-  }
+  show_signal(lv_event_get_target_obj(event) == ui_scrFFT_cntSigCorriente ? SIGNAL_SP_CURRENT : SIGNAL_SP_VOLTAGE);
+}
+
+/**
+ * @brief Makes a signal the active one: button, tag, units, colors and scales.
+ *        Also called from init(), as the screen is rebuilt showing voltage
+ *        while s_curr_signal keeps the last choice.
+ */
+static void show_signal(displayed_signal_t signal)
+{
+  const bool is_voltage = (signal == SIGNAL_SP_VOLTAGE);
+  s_curr_signal = signal;
+  s_curr_vscale = is_voltage ? s_curr_voltage_scale : s_curr_current_scale;
+  // Set signal in menu
+  lv_obj_set_state(ui_scrFFT_cntSigVoltage, LV_STATE_CHECKED, is_voltage);
+  lv_obj_set_state(ui_scrFFT_cntSigCorriente, LV_STATE_CHECKED, !is_voltage);
+  // Set signal in screen
+  lv_obj_set_flag(ui_scrFFT_cntTension, LV_OBJ_FLAG_HIDDEN, !is_voltage);
+  lv_obj_set_flag(ui_scrFFT_cntCorriente, LV_OBJ_FLAG_HIDDEN, is_voltage);
+  // Update units
+  lv_label_set_text(ui_scrFFT_lblPeakUnit, is_voltage ? "V" : "A");
+  lv_label_set_text(ui_scrFFT_lblRmsUnit, is_voltage ? "V" : "A");
+  // Update colors
+  lv_obj_set_style_text_color(ui_scrFFT_lblFrequencyValue, signal_color(), LV_PART_MAIN);
+  ui_trace_set_color(&s_trace, signal_color());
   // Update scales with current signal
   lv_chart_set_axis_range(ui_scrFFT_chartView, LV_CHART_AXIS_PRIMARY_Y, 0, s_curr_vscale);
+  lv_label_set_text_fmt(ui_scrFFT_lblTop, "%d", s_curr_vscale);
+  lv_label_set_text(ui_scrFFT_lblBot, "0");
   lv_label_set_text_fmt(ui_scrFFT_lblScaleVValue, "%d %s", s_curr_vscale, (s_curr_signal == SIGNAL_SP_VOLTAGE) ? "V" : "A");
   lv_label_set_text_fmt(ui_scrFFT_lblUnit, "%s", (s_curr_signal == SIGNAL_SP_VOLTAGE) ? "V" : "A");
   update_vscales();
-  update_spans();
   for (uint32_t i = 0; i < VSCALE_CNT; i++) {
     if (s_vscales[s_curr_signal][i] == s_curr_vscale) {
       restore_selected_scale(ui_scrFFT_cntScales, i);
@@ -406,14 +400,17 @@ static void update_vscales(void)
     lv_obj_t *child = lv_obj_get_child(parent, i);
     lv_obj_t *lbl   = lv_obj_get_child(child, 0);
     lv_obj_t *tick  = lv_obj_get_child(child, 1);
-    lv_color_t color = lv_color_hex(s_sig_colors[s_curr_signal]);
+    lv_color_t color = signal_color();
 
     lv_label_set_text_fmt(lbl, "%d %s", s_vscales[s_curr_signal][i], (s_curr_signal == SIGNAL_SP_VOLTAGE) ? "V" : "A");
-    lv_obj_set_style_bg_color(child, color, LV_PART_MAIN | LV_STATE_CHECKED);
-    lv_obj_set_style_border_color(child, color, LV_PART_MAIN | LV_STATE_CHECKED);
-    lv_obj_set_style_text_color(lbl, color, LV_STATE_CHECKED);
-    lv_obj_set_style_image_recolor(tick, color, LV_STATE_CHECKED);
-    lv_obj_invalidate(child);
+    // Voltage or current theme, only the colors change: both share the same opacities
+    const lv_style_selector_t states[] = { LV_STATE_CHECKED, LV_STATE_FOCUSED };
+    for (uint32_t j = 0; j < ARRAY_SIZE(states); j++) {
+      lv_obj_set_style_bg_color(child, color, LV_PART_MAIN | states[j]);
+      lv_obj_set_style_border_color(child, color, LV_PART_MAIN | states[j]);
+      lv_obj_set_style_text_color(lbl, color, LV_PART_MAIN | states[j]);
+      lv_obj_set_style_image_recolor(tick, color, LV_PART_MAIN | states[j]);
+    }
   }
 }
 
@@ -425,15 +422,7 @@ static void update_spans(void)
   for (uint32_t i = 0; i < count; i++) {
     lv_obj_t *child = lv_obj_get_child(parent, i);
     lv_obj_t *lbl   = lv_obj_get_child(child, 0);
-    lv_obj_t *tick  = lv_obj_get_child(child, 1);
-    lv_color_t color = lv_color_hex(s_sig_colors[s_curr_signal]);
-
     lv_label_set_text_fmt(lbl, "%d Hz", s_spans[i]);
-    lv_obj_set_style_bg_color(child, color, LV_PART_MAIN | LV_STATE_CHECKED);
-    lv_obj_set_style_border_color(child, color, LV_PART_MAIN | LV_STATE_CHECKED);
-    lv_obj_set_style_text_color(lbl, color, LV_STATE_CHECKED);
-    lv_obj_set_style_image_recolor(tick, color, LV_STATE_CHECKED);
-    lv_obj_invalidate(child);
   }
 }
 
