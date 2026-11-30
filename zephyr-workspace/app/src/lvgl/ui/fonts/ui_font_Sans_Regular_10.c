@@ -1,16 +1,16 @@
 /*******************************************************************************
  * Size: 10 px
  * Bpp: 4
- * Opts: --bpp 4 --size 10 --font /Users/carlassaraf/facultad/tp_analyzer/ui/assets/fonts/IBM_Plex_Sans/IBMPlexSans-Regular.ttf -o /Users/carlassaraf/facultad/tp_analyzer/ui/assets/fonts/IBM_Plex_Sans/ui_font_SansReg10.c --format lvgl -r 0x20-0x7f -r 0xc1 -r 0xc9 -r 0xcd -r 0xd1 -r 0xd3 -r 0xda -r 0xe1 -r 0xe9 -r 0xed -r 0xf3 -r 0xfa -r 0x03C6 --no-compress --no-prefilter
+ * Opts: --bpp 4 --size 10 --font ui/assets/fonts/IBM_Plex_Sans/IBMPlexSans-Regular.ttf -o ui/assets/fonts/IBM_Plex_Sans/ui_font_Sans_Regular_10.c --format lvgl -r 0x20-0x7f -r 0xb1 -r 0xc1 -r 0xc9 -r 0xcd -r 0xd1 -r 0xd3 -r 0xda -r 0xe1 -r 0xe9 -r 0xed -r 0xf1 -r 0xf3 -r 0xfa -r 0x3c6 --no-compress --no-prefilter
  ******************************************************************************/
 
 #include "../ui.h"
 
-#ifndef UI_FONT_SANSREG10
-#define UI_FONT_SANSREG10 1
+#ifndef UI_FONT_SANS_REGULAR_10
+#define UI_FONT_SANS_REGULAR_10 1
 #endif
 
-#if UI_FONT_SANSREG10
+#if UI_FONT_SANS_REGULAR_10
 
 /*-----------------
  *    BITMAPS
@@ -459,6 +459,11 @@ static LV_ATTRIBUTE_LARGE_CONST const uint8_t glyph_bitmap[] = {
     /* U+007E "~" */
     0x2a, 0x91, 0x1, 0x10, 0x19, 0xa2,
 
+    /* U+00B1 "±" */
+    0x0, 0x66, 0x0, 0x0, 0x66, 0x0, 0x3a, 0xcc,
+    0xa3, 0x0, 0x66, 0x0, 0x0, 0x22, 0x0, 0x3a,
+    0xaa, 0xa3,
+
     /* U+00C1 "Á" */
     0x0, 0x2, 0x0, 0x0, 0x0, 0xb1, 0x0, 0x0,
     0x3, 0x0, 0x0, 0x8, 0xd0, 0x0, 0x0, 0xc8,
@@ -509,6 +514,11 @@ static LV_ATTRIBUTE_LARGE_CONST const uint8_t glyph_bitmap[] = {
     /* U+00ED "í" */
     0x3, 0x10, 0xb0, 0x2, 0x2, 0xa0, 0x2a, 0x2,
     0xa0, 0x2a, 0x2, 0xa0,
+
+    /* U+00F1 "ñ" */
+    0x6, 0xa9, 0x30, 0x0, 0x0, 0x2c, 0x8b, 0x62,
+    0xa0, 0xc, 0x2a, 0x0, 0xc2, 0xa0, 0xc, 0x2a,
+    0x0, 0xc0,
 
     /* U+00F3 "ó" */
     0x0, 0x3, 0x0, 0x0, 0x48, 0x0, 0x0, 0x30,
@@ -629,18 +639,20 @@ static const lv_font_fmt_txt_glyph_dsc_t glyph_dsc[] = {
     {.bitmap_index = 1613, .adv_w = 50, .box_w = 1, .box_h = 9, .ofs_x = 1, .ofs_y = -2},
     {.bitmap_index = 1618, .adv_w = 55, .box_w = 4, .box_h = 9, .ofs_x = 0, .ofs_y = -2},
     {.bitmap_index = 1636, .adv_w = 96, .box_w = 6, .box_h = 2, .ofs_x = 0, .ofs_y = 2},
-    {.bitmap_index = 1642, .adv_w = 103, .box_w = 7, .box_h = 10, .ofs_x = 0, .ofs_y = 0},
-    {.bitmap_index = 1677, .adv_w = 93, .box_w = 6, .box_h = 10, .ofs_x = 0, .ofs_y = 0},
-    {.bitmap_index = 1707, .adv_w = 64, .box_w = 4, .box_h = 10, .ofs_x = 0, .ofs_y = 0},
-    {.bitmap_index = 1727, .adv_w = 113, .box_w = 7, .box_h = 9, .ofs_x = 0, .ofs_y = 0},
-    {.bitmap_index = 1759, .adv_w = 113, .box_w = 7, .box_h = 10, .ofs_x = 0, .ofs_y = 0},
-    {.bitmap_index = 1794, .adv_w = 108, .box_w = 6, .box_h = 10, .ofs_x = 0, .ofs_y = 0},
-    {.bitmap_index = 1824, .adv_w = 85, .box_w = 6, .box_h = 8, .ofs_x = 0, .ofs_y = 0},
-    {.bitmap_index = 1848, .adv_w = 88, .box_w = 6, .box_h = 8, .ofs_x = 0, .ofs_y = 0},
-    {.bitmap_index = 1872, .adv_w = 40, .box_w = 3, .box_h = 8, .ofs_x = 0, .ofs_y = 0},
-    {.bitmap_index = 1884, .adv_w = 90, .box_w = 6, .box_h = 8, .ofs_x = 0, .ofs_y = 0},
-    {.bitmap_index = 1908, .adv_w = 91, .box_w = 5, .box_h = 8, .ofs_x = 0, .ofs_y = 0},
-    {.bitmap_index = 1928, .adv_w = 114, .box_w = 7, .box_h = 7, .ofs_x = 0, .ofs_y = -2}
+    {.bitmap_index = 1642, .adv_w = 96, .box_w = 6, .box_h = 6, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 1660, .adv_w = 103, .box_w = 7, .box_h = 10, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 1695, .adv_w = 93, .box_w = 6, .box_h = 10, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 1725, .adv_w = 64, .box_w = 4, .box_h = 10, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 1745, .adv_w = 113, .box_w = 7, .box_h = 9, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 1777, .adv_w = 113, .box_w = 7, .box_h = 10, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 1812, .adv_w = 108, .box_w = 6, .box_h = 10, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 1842, .adv_w = 85, .box_w = 6, .box_h = 8, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 1866, .adv_w = 88, .box_w = 6, .box_h = 8, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 1890, .adv_w = 40, .box_w = 3, .box_h = 8, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 1902, .adv_w = 91, .box_w = 5, .box_h = 7, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 1920, .adv_w = 90, .box_w = 6, .box_h = 8, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 1944, .adv_w = 91, .box_w = 5, .box_h = 8, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 1964, .adv_w = 114, .box_w = 7, .box_h = 7, .ofs_x = 0, .ofs_y = -2}
 };
 
 /*---------------------
@@ -648,8 +660,8 @@ static const lv_font_fmt_txt_glyph_dsc_t glyph_dsc[] = {
  *--------------------*/
 
 static const uint16_t unicode_list_1[] = {
-    0x0, 0x8, 0xc, 0x10, 0x12, 0x19, 0x20, 0x28,
-    0x2c, 0x32, 0x39, 0x305
+    0x0, 0x10, 0x18, 0x1c, 0x20, 0x22, 0x29, 0x30,
+    0x38, 0x3c, 0x40, 0x42, 0x49, 0x315
 };
 
 /*Collect the unicode lists and glyph_id offsets*/
@@ -660,8 +672,8 @@ static const lv_font_fmt_txt_cmap_t cmaps[] =
         .unicode_list = NULL, .glyph_id_ofs_list = NULL, .list_length = 0, .type = LV_FONT_FMT_TXT_CMAP_FORMAT0_TINY
     },
     {
-        .range_start = 193, .range_length = 774, .glyph_id_start = 96,
-        .unicode_list = unicode_list_1, .glyph_id_ofs_list = NULL, .list_length = 12, .type = LV_FONT_FMT_TXT_CMAP_SPARSE_TINY
+        .range_start = 177, .range_length = 790, .glyph_id_start = 96,
+        .unicode_list = unicode_list_1, .glyph_id_ofs_list = NULL, .list_length = 14, .type = LV_FONT_FMT_TXT_CMAP_SPARSE_TINY
     }
 };
 
@@ -703,9 +715,9 @@ static lv_font_fmt_txt_dsc_t font_dsc = {
 
 /*Initialize a public general font descriptor*/
 #if LVGL_VERSION_MAJOR >= 8
-const lv_font_t ui_font_SansReg10 = {
+const lv_font_t ui_font_Sans_Regular_10 = {
 #else
-lv_font_t ui_font_SansReg10 = {
+lv_font_t ui_font_Sans_Regular_10 = {
 #endif
     .get_glyph_dsc = lv_font_get_glyph_dsc_fmt_txt,    /*Function pointer to get glyph's data*/
     .get_glyph_bitmap = lv_font_get_bitmap_fmt_txt,    /*Function pointer to get glyph's bitmap*/
@@ -727,5 +739,5 @@ lv_font_t ui_font_SansReg10 = {
 
 
 
-#endif /*#if UI_FONT_SANSREG10*/
+#endif /*#if UI_FONT_SANS_REGULAR_10*/
 
